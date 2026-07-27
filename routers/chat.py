@@ -210,8 +210,6 @@ async def chat_stream(
                     )
                 }
             )
-                
-      
 
     async def generate():
         answer_parts = []
