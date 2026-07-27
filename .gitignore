@@ -1,0 +1,28 @@
+# Secrets and local configuration
+.env
+
+# Python environments and editor settings
+.venv/
+.venv311/
+.idea/
+__pycache__/
+*.py[cod]
+
+# Runtime data: each user creates these locally
+chroma_data/
+.model-cache/
+uploads/
+*.log
+run_nailong.ps1
+
+# Test and build artefacts
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# OS files
+Thumbs.db
+.DS_Store

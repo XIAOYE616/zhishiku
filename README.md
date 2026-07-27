@@ -1,0 +1,100 @@
+# 智识库
+
+一个基于 FastAPI 的个人 AI 助手项目。它把聊天、知识库检索、联网搜索和图片生成放在同一个本地 Web 应用中。
+
+## 功能
+
+- 用户注册、bcrypt 密码哈希和 JWT 登录验证
+- 会话管理：新建、加载、删除会话和消息
+- DeepSeek 普通/深度聊天，支持流式输出
+- Tavily 联网搜索，并把搜索结果作为回答参考
+- TXT 文件知识库：切分、Embedding、ChromaDB 检索和 RAG 问答
+- 基于阿里云百炼 Qwen Image 的文生图/参考图编辑，最多可上传 3 张图片
+- 前端由 FastAPI 直接托管，浏览器访问一个地址即可使用
+
+## 技术栈
+
+Python 3.11、FastAPI、SQLAlchemy Async、MySQL、DeepSeek API、Tavily API、阿里云百炼、ChromaDB、FastEmbed、ONNX Runtime GPU。
+
+## 快速开始（Windows）
+
+### 1. 准备环境
+
+- 安装 Python 3.11（安装时勾选 `Python Launcher`）
+- 准备 MySQL，并创建数据库：
+
+```sql
+CREATE DATABASE zhishiku DEFAULT CHARACTER SET utf8mb4;
+```
+
+- 若要使用知识库向量化，需要 NVIDIA 显卡和可用的 CUDA 驱动。没有 GPU 时，可把 `requirements.txt` 中的 `onnxruntime-gpu` 改为 `onnxruntime`，并在 `services/embedding.py` 中启用 CPU provider。
+
+### 2. 安装依赖
+
+在项目根目录打开 PowerShell：
+
+```powershell
+.\scripts\setup.ps1
+```
+
+### 3. 配置密钥
+
+复制配置模板：
+
+```powershell
+Copy-Item .env.example .env
+```
+
+编辑 `.env`，填写以下配置：
+
+| 配置项 | 用途 | 是否必填 |
+| --- | --- | --- |
+| `DATABASE_URL` | MySQL 连接地址 | 是 |
+| `JWT_SECRET_KEY` | JWT 签名密钥 | 是 |
+| `DEEPSEEK_API_KEY` | DeepSeek 对话 | 聊天功能需要 |
+| `TAVILY_API_KEY` | Tavily 联网搜索 | 联网搜索需要 |
+| `QWEN_API_KEY` | 阿里云百炼图片生成 | 生图功能需要 |
+
+生成 `JWT_SECRET_KEY`：
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+### 4. 启动
+
+双击 `start.bat`，或执行：
+
+```powershell
+.\scripts\start.ps1
+```
+
+浏览器打开 `http://127.0.0.1:8002/`。首次启动会自动创建数据库表。
+
+API 文档：`http://127.0.0.1:8002/docs`
+
+## 项目结构
+
+```text
+config/          数据库配置
+models/          SQLAlchemy 数据表模型
+schemas/         请求数据校验模型
+crud/            数据库读写逻辑
+routers/         API 路由
+services/        大模型、联网搜索、向量库、Embedding、图片生成
+dependencies/    登录鉴权依赖
+frontend/        智识库 Web 前端
+scripts/         环境安装和启动脚本
+```
+
+## 安全说明
+
+- `.env`、上传文件、向量数据库、模型缓存和日志均已写入 `.gitignore`，不会提交到 GitHub。
+- 请不要把 API Key、数据库密码或 JWT 密钥写入代码、截图或 Issue。
+- 已经泄露过的 API Key 应立即在对应平台删除并重新创建。
+
+## 已知限制
+
+- 当前知识库仅支持 UTF-8 编码的 TXT 文件。
+- 向量模型首次加载需要下载模型文件，且当前配置面向 Windows + NVIDIA GPU。
+- 这是学习项目，生产环境还需补充数据库迁移、限流、日志脱敏、文件类型安全校验和更严格的部署配置。
