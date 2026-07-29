@@ -21,7 +21,8 @@ from services.document_parser import (
     extract_text_from_docx,
     extract_text_from_pdf,
 )
-
+from fastapi import Query
+from crud.knowledge_search import search_chunks_by_keyword
 
 router = APIRouter(
     prefix="/api/knowledge",
@@ -326,4 +327,31 @@ async def delete_document(
     return {
         "message": "知识库文件删除成功",
         "document_id": document_id
+    }
+
+
+@router.get("/search")
+async def search_knowledge(
+    keyword: str = Query(
+        min_length=1,
+        max_length=100
+    ),
+    limit: int = Query(
+        default=10,
+        ge=1,
+        le=20
+    ),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    results = await search_chunks_by_keyword(
+        db,
+        current_user.userid,
+        keyword,
+        limit
+    )
+
+    return {
+        "message": "关键词搜索成功",
+        "data": results
     }

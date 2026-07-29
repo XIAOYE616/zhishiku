@@ -1,6 +1,6 @@
 # 智识库
 
-当前版本：`v1.5.0`
+当前版本：`v1.8.0`
 
 一个基于 FastAPI 的个人 AI 助手项目。它把聊天、知识库检索、联网搜索和图片生成放在同一个本地 Web 应用中。
 
@@ -10,7 +10,8 @@
 - 会话管理：新建、加载、删除会话和消息
 - DeepSeek 普通/深度聊天，支持流式输出
 - Tavily 联网搜索，并把搜索结果作为回答参考
-- 知识库：支持 TXT、图片 OCR、PDF、Word 文档，包含切分、Embedding、ChromaDB 检索和 RAG 问答
+- 知识库：支持 TXT、图片 OCR、PDF、Word 文档，包含切分、Embedding、ChromaDB 混合检索和 RAG 问答
+- 混合检索：同时使用语义向量检索和关键词精确检索，并通过 RRF 融合排序，改善术语、缩写和错误码的命中效果
 - PDF 支持可复制文本提取；扫描 PDF 自动进入本地 OCR，最多处理 20 页
 - Word 支持读取段落和表格内容；知识库文件可在前端双击预览原文件
 - RAG 回答展示引用来源，标明参考文件和文本块
@@ -20,7 +21,7 @@
 
 ## 技术栈
 
-Python 3.11、FastAPI、SQLAlchemy Async、MySQL、DeepSeek API、Tavily API、阿里云百炼、ChromaDB、FastEmbed、ONNX Runtime GPU。
+Python 3.11、FastAPI、SQLAlchemy Async、MySQL、DeepSeek API、Tavily API、阿里云百炼、ChromaDB、FastEmbed、jieba、ONNX Runtime GPU。
 
 ## 快速开始（Windows）
 

@@ -29,6 +29,7 @@ from fastapi.responses import StreamingResponse
 from services.rag import build_knowledge_context, retrieve_knowledge
 from services.time_tool import get_current_time
 from services.web_search import web_search
+from services.hybrid_retriever import hybrid_search
 
 #路由
 router = APIRouter(
@@ -173,7 +174,8 @@ async def chat(
         }
     )
 
-    knowledge_chunks = await retrieve_knowledge(
+    knowledge_chunks = await hybrid_search(
+        db,
         current_user.userid,
         data.message
     )
@@ -270,7 +272,8 @@ async def chat_stream(
         }
     )
 
-    knowledge_chunks = await retrieve_knowledge(
+    knowledge_chunks = await hybrid_search(
+        db,
         current_user.userid,
         data.message
     )
