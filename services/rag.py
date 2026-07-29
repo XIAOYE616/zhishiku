@@ -13,8 +13,8 @@ from services.vector_store import search_chunks
 async def retrieve_knowledge(
     user_id: int,
     question: str,
-    limit: int = 3
-) -> str:
+    limit: int = 5
+) -> list[dict]:
     query_embedding = await run_in_threadpool(
         embed_query,
         question
@@ -27,6 +27,14 @@ async def retrieve_knowledge(
         limit
     )
 
+    if not chunks:
+        return []
+
+    return chunks
+
+
+def build_knowledge_context(chunks: list[dict]) -> str:
+    """把已确认有效的检索块拼成发送给模型的知识库上下文。"""
     if not chunks:
         return ""
 

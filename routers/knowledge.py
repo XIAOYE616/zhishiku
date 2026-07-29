@@ -14,6 +14,13 @@ from starlette.concurrency import run_in_threadpool
 
 from services.embedding import embed_texts
 from services.vector_store import add_chunks, delete_document_vectors
+from PIL import UnidentifiedImageError
+from fastapi.responses import FileResponse
+from services.ocr import extract_text_from_image
+from services.document_parser import (
+    extract_text_from_docx,
+    extract_text_from_pdf,
+)
 
 
 router = APIRouter(
@@ -22,6 +29,15 @@ router = APIRouter(
 )
 
 UPLOAD_DIR = Path("uploads")
+SUPPORTED_FILE_TYPES = {
+    "txt",
+    "png",
+    "jpg",
+    "jpeg",
+    "pdf",
+    "docx",
+}
+MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 
 
 @router.get("/documents")
@@ -66,35 +82,106 @@ async def upload_document(
 ):
     if not file.filename:
         raise HTTPException(status_code=400, detail="请选择文件")
+    # 统一取出 然后 全小写 + 去掉点 得到扩展名，方便校验文件类型
+    file_type = Path(file.filename).suffix.lower().lstrip(".")
 
-    file_type = Path(file.filename).suffix.lower().lstrip(".")  #统一取出 然后 全小写 + 去掉点 得到扩展名，方便校验文件类型
-
-    if file_type != "txt":
-        raise HTTPException(status_code=400, detail="目前仅支持 txt 文件")
-
-    content = await file.read()  #把上传的文件内容读出来
-    try:
-        text = content.decode("utf-8")
-    except UnicodeDecodeError:
+    if file_type not in SUPPORTED_FILE_TYPES:
         raise HTTPException(
             status_code=400,
-            detail="TXT 文件必须使用 UTF-8 编码"
+            detail="目前仅支持 txt、png、jpg、jpeg 文件"
         )
-    #切分文件
+
+    content = await file.read()
+
+    if not content:
+        raise HTTPException(
+            status_code=400,
+            detail="文件不能为空"
+        )
+
+    if len(content) > MAX_UPLOAD_SIZE:
+        raise HTTPException(
+            status_code=400,
+            detail="文件不能超过 10MB"
+        )
+
+    if file_type == "txt":
+        try:
+            text = content.decode("utf-8")
+        except UnicodeDecodeError:
+            raise HTTPException(
+                status_code=400,
+                detail="TXT 文件必须使用 UTF-8 编码"
+            )
+
+    elif file_type in {"png", "jpg", "jpeg"}:
+        try:
+            text = await run_in_threadpool(
+                extract_text_from_image,
+                content
+            )
+        except UnidentifiedImageError:
+            raise HTTPException(
+                status_code=400,
+                detail="无法读取图片文件"
+            )
+        except Exception as error:
+            raise HTTPException(
+                status_code=500,
+                detail=f"OCR 识别失败：{error}"
+            )
+
+    elif file_type == "docx":
+        try:
+            text = await run_in_threadpool(     #run_in_threadpool放进线程池执行 DOCX、PDF 读取和扫描 PDF 的 OCR 都可能阻塞，不能直接在 FastAPI 异步接口里运行
+                extract_text_from_docx,
+                content
+            )
+        except Exception as error:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Word 文档解析失败：{error}"
+            )
+
+    elif file_type == "pdf":
+        try:
+            text = await run_in_threadpool(      #run_in_threadpool放进线程池执行 DOCX、PDF 读取和扫描 PDF 的 OCR 都可能阻塞，不能直接在 FastAPI 异步接口里运行
+                extract_text_from_pdf,
+                content
+            )
+        except ValueError as error:
+            raise HTTPException(
+                status_code=400,
+                detail=str(error)
+            )
+        except Exception as error:
+            raise HTTPException(
+                status_code=500,
+                detail=f"PDF 解析失败：{error}"
+            )
+
+    if not text.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="文件中没有识别到可用文字"
+        )
+
     chunks = split_text(text)
 
     if not chunks:
         raise HTTPException(
             status_code=400,
-            detail="文件中没有可用文本"
+            detail="文件切分后没有可用文本"
         )
+
+
 
     if not content:
         raise HTTPException(status_code=400, detail="文件不能为空")
 
     UPLOAD_DIR.mkdir(exist_ok=True)  #创建目录，如果已存在也不报错
 
-    saved_name = f"{uuid4().hex}.txt"
+    saved_name = f"{uuid4().hex}.{file_type}"
     file_path = UPLOAD_DIR / saved_name
     file_path.write_bytes(content)  #把字节数据写入磁盘文件
 
@@ -150,6 +237,54 @@ async def upload_document(
         "chunk_count": len(chunks)
     }
 
+#查看知识库
+@router.get("/documents/{document_id}/file")
+async def get_document_file(
+    document_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    stmt = select(KnowledgeDocument).where(
+        KnowledgeDocument.id == document_id,
+        KnowledgeDocument.user_id == current_user.userid
+    )
+    result = await db.execute(stmt)
+    document = result.scalar_one_or_none()
+
+    if document is None:
+        raise HTTPException(
+            status_code=404,
+            detail="文件不存在或无权访问"
+        )
+
+    file_path = Path(document.file_path).resolve()
+    upload_dir = UPLOAD_DIR.resolve()
+
+    # 防止数据库里的路径被篡改后读取项目外的文件
+    if upload_dir not in file_path.parents or not file_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="原文件已不存在"
+        )
+
+    media_types = {
+        "txt": "text/plain; charset=utf-8",
+        "pdf": "application/pdf",
+        "png": "image/png",
+        "jpg": "image/jpeg",
+        "jpeg": "image/jpeg",
+        "docx": (
+            "application/vnd.openxmlformats-officedocument."
+            "wordprocessingml.document"
+        )
+    }
+
+    return FileResponse(
+        path=file_path,
+        media_type=media_types.get(document.file_type),
+        filename=document.filename,
+        content_disposition_type="inline"
+    )
 
 #删除知识库
 @router.delete("/documents/{document_id}")

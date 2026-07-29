@@ -2,8 +2,8 @@ $ErrorActionPreference = "Stop"
 
 $projectDir = Split-Path -Parent $PSScriptRoot
 $pythonCandidates = @(
-    (Join-Path $projectDir ".venv\Scripts\python.exe"),
-    (Join-Path $projectDir ".venv311\Scripts\python.exe")
+    (Join-Path $projectDir ".venv311\Scripts\python.exe"),
+    (Join-Path $projectDir ".venv\Scripts\python.exe")
 )
 $python = $pythonCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 $appUrl = "http://127.0.0.1:8002/"

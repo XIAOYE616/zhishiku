@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from config.database import async_engine
 from models.user import Base
 from routers import chat, conversation, image, knowledge, message, user
+from models import conversation_summary
 
 app = FastAPI(title="智识库 API")
 
@@ -22,6 +23,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Knowledge-Sources"],
 )
 
 

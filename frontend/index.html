@@ -26,6 +26,52 @@
     button, textarea { font: inherit; }
     button { cursor: pointer; }
 
+    .splash-screen {
+      position: fixed;
+      z-index: 100;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: #f7fbf8;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity .38s ease, visibility .38s ease;
+    }
+    .splash-screen.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-content { display: grid; justify-items: center; gap: 11px; transform: translateY(-8px); }
+    .splash-mark {
+      display: grid;
+      place-items: center;
+      width: 58px;
+      height: 58px;
+      border: 1px solid #a9d9bc;
+      border-radius: 16px;
+      background: #e4f6ea;
+      box-shadow: 0 10px 28px rgba(40, 116, 86, .11);
+      color: #277454;
+      font-size: 24px;
+      font-weight: 800;
+      animation: splash-mark-in .58s cubic-bezier(.16, 1, .3, 1) both;
+    }
+    .splash-name { color: #17362c; font-size: 18px; font-weight: 760; letter-spacing: 0; }
+    .splash-subtitle { color: #5e806f; font-size: 11px; font-weight: 700; letter-spacing: 0; }
+    .splash-progress { width: 112px; height: 3px; margin-top: 5px; overflow: hidden; border-radius: 3px; background: #dceee2; }
+    .splash-progress::after { content: ""; display: block; width: 42%; height: 100%; border-radius: inherit; background: #59a97b; animation: splash-progress 1.1s ease-in-out infinite; }
+
+    @keyframes splash-mark-in {
+      from { opacity: 0; transform: scale(.84) translateY(7px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes splash-progress {
+      from { transform: translateX(-110%); }
+      to { transform: translateX(265%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .splash-screen { transition: none; }
+      .splash-mark, .splash-progress::after { animation: none; }
+    }
+
     .app {
       height: 100dvh;
       display: grid;
@@ -216,6 +262,46 @@
       box-shadow: 0 3px 12px rgba(37, 37, 31, .035);
     }
     .message.user .bubble { border: 0; border-radius: 13px 4px 13px 13px; background: #dff3e7; }
+    .message.assistant .bubble { max-width: min(88%, 780px); padding: 14px 16px; color: #243b31; }
+    .message.assistant .bubble > :first-child { margin-top: 0; }
+    .message.assistant .bubble > :last-child { margin-bottom: 0; }
+    .message.assistant .bubble h1,
+    .message.assistant .bubble h2,
+    .message.assistant .bubble h3,
+    .message.assistant .bubble h4 { margin: 22px 0 10px; color: #17362c; font-weight: 760; line-height: 1.3; letter-spacing: 0; }
+    .message.assistant .bubble h1 { font-size: 22px; }
+    .message.assistant .bubble h2 { font-size: 18px; }
+    .message.assistant .bubble h3 { font-size: 16px; }
+    .message.assistant .bubble h4 { font-size: 14px; }
+    .message.assistant .bubble p { margin: 10px 0; line-height: 1.78; }
+    .message.assistant .bubble ul,
+    .message.assistant .bubble ol { margin: 10px 0; padding-left: 23px; }
+    .message.assistant .bubble li { margin: 5px 0; padding-left: 2px; }
+    .message.assistant .bubble li > ul,
+    .message.assistant .bubble li > ol { margin: 5px 0; }
+    .message.assistant .bubble a { color: #18734e; text-decoration: underline; text-underline-offset: 3px; }
+    .message.assistant .bubble blockquote { margin: 12px 0; padding: 8px 12px; border-left: 3px solid #89cfa5; background: #f3faf5; color: #587166; }
+    .message.assistant .bubble hr { margin: 18px 0; border: 0; border-top: 1px solid #dce9e1; }
+    .message.assistant .bubble :not(pre) > code { padding: 2px 5px; border: 1px solid #d9ebe0; border-radius: 4px; background: #edf7f0; color: #1c6a49; font-family: Consolas, "Cascadia Code", monospace; font-size: .88em; }
+    .message.assistant .bubble pre { position: relative; overflow-x: auto; margin: 13px 0; padding: 15px 48px 15px 16px; border: 1px solid #253b31; border-radius: 7px; background: #17231d; color: #eaf6ee; box-shadow: inset 0 1px rgba(255, 255, 255, .04); }
+    .message.assistant .bubble pre code { display: block; font-family: Consolas, "Cascadia Code", monospace; font-size: 12px; line-height: 1.7; white-space: pre; }
+    .code-copy { position: absolute; top: 8px; right: 8px; padding: 4px 7px; border: 1px solid #50675a; border-radius: 4px; background: #253b31; color: #d8eee0; cursor: pointer; font: inherit; font-size: 11px; transition: background .16s ease, color .16s ease; }
+    .code-copy:hover { background: #35634d; color: #fff; }
+    .message.assistant .bubble .markdown-table-wrap { overflow-x: auto; margin: 13px 0; border: 1px solid #dce9e1; border-radius: 6px; }
+    .message.assistant .bubble table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .message.assistant .bubble th,
+    .message.assistant .bubble td { min-width: 100px; padding: 9px 11px; border-bottom: 1px solid #e5eee8; text-align: left; vertical-align: top; }
+    .message.assistant .bubble th { background: #f1f8f3; color: #2c6249; font-weight: 700; }
+    .message.assistant .bubble tr:last-child td { border-bottom: 0; }
+    .knowledge-sources { margin: 9px 0 0; border-top: 1px solid #e6eee9; padding-top: 8px; }
+    .knowledge-sources summary { color: #3d8060; cursor: pointer; font-size: 11px; font-weight: 700; list-style: none; }
+    .knowledge-sources summary::-webkit-details-marker { display: none; }
+    .knowledge-sources summary::before { content: "▸"; display: inline-block; margin-right: 5px; transition: transform .18s ease; }
+    .knowledge-sources[open] summary::before { transform: rotate(90deg); }
+    .knowledge-source-list { display: grid; gap: 7px; margin-top: 8px; }
+    .knowledge-source { border: 1px solid #e0eee5; border-radius: 6px; background: #f7fbf8; padding: 8px; }
+    .knowledge-source-title { color: #397558; font-size: 11px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .knowledge-source-excerpt { margin: 4px 0 0; color: #6a786f; font-size: 11px; line-height: 1.55; white-space: pre-wrap; }
 
     .composer { flex: 0 0 auto; padding: 14px 0 18px; background: var(--canvas); }
     .composer-box {
@@ -312,7 +398,9 @@
     .knowledge-count { color: #438563; font-size: 11px; }
     .knowledge-list { display: grid; gap: 7px; max-height: 210px; overflow: auto; padding-right: 2px; }
     .knowledge-empty { margin: 4px 2px; color: #9a998f; font-size: 11px; line-height: 1.6; }
-    .knowledge-document { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border: 1px solid #ece9df; border-radius: 6px; background: rgba(255, 254, 250, .76); }
+    .knowledge-document { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border: 1px solid #ece9df; border-radius: 6px; background: rgba(255, 254, 250, .76); cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+    .knowledge-document:hover { border-color: #9dceaf; background: #f5fbf7; transform: translateY(-1px); }
+    .knowledge-document:focus-visible { outline: 2px solid #77bd93; outline-offset: 2px; }
     .knowledge-document-badge { flex: 0 0 auto; padding: 4px 5px; border-radius: 4px; background: #dff3e7; color: #246e50; font-size: 9px; font-weight: 800; }
     .knowledge-document-copy { min-width: 0; }
     .knowledge-document-name { overflow: hidden; color: #56564e; font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
@@ -440,6 +528,15 @@
   </style>
 </head>
 <body>
+  <div id="splash-screen" class="splash-screen" role="status" aria-label="正在打开智识库">
+    <div class="splash-content">
+      <div class="splash-mark" aria-hidden="true">Z</div>
+      <div class="splash-name">智识库</div>
+      <div class="splash-subtitle">Knowledge AI</div>
+      <div class="splash-progress" aria-hidden="true"></div>
+    </div>
+  </div>
+
   <div class="app">
     <aside class="sidebar" aria-label="聊天记录">
       <div class="brand">
@@ -494,9 +591,9 @@
     <aside class="tools" aria-label="能力入口">
       <h2>能力</h2>
       <div class="tool-list">
-        <button id="knowledge-upload-button" class="tool knowledge-upload" type="button" title="上传 TXT 知识库文件">
-          <span class="tool-badge">TXT</span>
-          <span>上传知识库<small id="knowledge-upload-status">仅支持 UTF-8 编码的 TXT 文件</small></span>
+        <button id="knowledge-upload-button" class="tool knowledge-upload" type="button" title="上传知识库文件">
+          <span class="tool-badge">库</span>
+          <span>上传知识库<small id="knowledge-upload-status">支持 TXT、图片、PDF、Word 文档</small></span>
         </button>
         <button id="deep-thinking-button" class="tool deep-thinking" type="button" aria-pressed="false" title="切换深度思考模式"><span class="tool-badge">◌</span><span>深度思考<small id="deep-thinking-status">使用更强模型分析复杂问题</small></span></button>
         <button id="web-search-button" class="tool web-search" type="button" aria-pressed="false" title="切换联网搜索模式"><span class="tool-badge">⌕</span><span>联网搜索<small id="web-search-status">使用互联网资料补充回答</small></span></button>
@@ -531,7 +628,7 @@
   </div>
 
   <div id="toast" class="toast" role="status"></div>
-  <input id="knowledge-file-input" type="file" accept=".txt,text/plain" hidden />
+  <input id="knowledge-file-input" type="file" accept=".txt,.png,.jpg,.jpeg,.pdf,.docx,text/plain,image/png,image/jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
   <div id="conversation-menu" class="context-menu" role="menu" hidden>
     <button id="delete-conversation-action" type="button" role="menuitem">删除会话</button>
   </div>
@@ -563,8 +660,11 @@
     </section>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
   <script>
     const input = document.querySelector("#message-input");
+    const splashScreen = document.querySelector("#splash-screen");
     const messages = document.querySelector("#messages");
     const welcome = document.querySelector("#welcome");
     const toast = document.querySelector("#toast");
@@ -612,6 +712,23 @@
     const webSearchStatus = document.querySelector("#web-search-status");
     const legacyKnowledgeTool = [...document.querySelectorAll(".tool.feature-placeholder")]
       .find((tool) => tool.textContent.includes("个人知识库"));
+
+    function dismissSplashScreen() {
+      if (!splashScreen) return;
+
+      splashScreen.classList.add("is-leaving");
+      window.setTimeout(() => splashScreen.remove(), 420);
+    }
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    window.addEventListener("load", () => {
+      window.setTimeout(
+        dismissSplashScreen,
+        prefersReducedMotion ? 0 : 680
+      );
+    }, { once: true });
     legacyKnowledgeTool?.remove();
 
     const capabilityStatus = document.querySelector(".status");
@@ -814,6 +931,40 @@
       return data;
     }
 
+    async function previewKnowledgeDocument(documentId, filename) {
+      const token = getToken();
+      const previewTab = window.open("about:blank", "_blank");
+
+      if (!previewTab) {
+        showToast("浏览器拦截了预览窗口");
+        return;
+      }
+
+      previewTab.document.title = filename;
+
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/api/knowledge/documents/${documentId}/file`,
+          {
+            headers: { Authorization: `Bearer ${token}` }
+          }
+        );
+
+        if (!response.ok) {
+          const data = await readApiResponse(response);
+          throw new Error(data.detail || "无法打开原文件");
+        }
+
+        const fileUrl = URL.createObjectURL(await response.blob());
+        previewTab.location.href = fileUrl;
+
+        window.setTimeout(() => URL.revokeObjectURL(fileUrl), 120000);
+      } catch (error) {
+        previewTab.close();
+        showToast(error.message || "打开原文件失败");
+      }
+    }
+
     async function loadConversation(conversationId, conversationTitle) {
       const token = getToken();
       const response = await fetch(
@@ -895,8 +1046,8 @@
       knowledgeUploadButton.disabled = isUploading;
       knowledgeUploadButton.classList.toggle("is-uploading", isUploading);
       knowledgeUploadStatus.textContent = isUploading
-        ? "正在切分文本并生成向量..."
-        : "仅支持 UTF-8 编码的 TXT 文件";
+        ? "正在识别文件并生成向量..."
+        : "支持 TXT、图片、PDF、Word 文档";
     }
 
     function renderKnowledgeDocuments(documents, isLoggedIn = true) {
@@ -909,7 +1060,7 @@
       }
 
       if (!documents.length) {
-        knowledgeList.innerHTML = '<p class="knowledge-empty">还没有上传资料。上传 TXT 文件后，它会显示在这里。</p>';
+        knowledgeList.innerHTML = '<p class="knowledge-empty">还没有上传资料。支持 TXT、图片、PDF、Word 文档。</p>';
         return;
       }
 
@@ -918,6 +1069,9 @@
         item.className = "knowledge-document";
         item.dataset.documentId = String(knowledgeDocument.id);
         item.title = knowledgeDocument.filename;
+        item.tabIndex = 0;
+        item.setAttribute("role", "button");
+        item.setAttribute("aria-label", `双击打开 ${knowledgeDocument.filename}`);
 
         const badge = document.createElement("span");
         badge.className = "knowledge-document-badge";
@@ -970,8 +1124,25 @@
         return;
       }
 
-      if (!file.name.toLowerCase().endsWith(".txt")) {
-        showToast("目前仅支持 TXT 文件");
+      const allowedExtensions = [
+        ".txt",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".pdf",
+        ".docx"
+      ];
+      const isSupported = allowedExtensions.some((extension) =>
+        file.name.toLowerCase().endsWith(extension)
+      );
+
+      if (!isSupported) {
+        showToast("仅支持 TXT、图片、PDF、DOCX 文件");
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        showToast("文件不能超过 10MB");
         return;
       }
 
@@ -1054,11 +1225,105 @@
       avatar.textContent = role === "user" ? "我" : "智";
       const bubble = document.createElement("div");
       bubble.className = "bubble";
-      bubble.textContent = content;
+      if (role === "assistant") {
+        renderAssistantMarkdown(bubble, content);
+      } else {
+        bubble.textContent = content;
+      }
       message.append(avatar, bubble);
       messages.append(message);
       messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
       return message;
+    }
+
+    function renderAssistantMarkdown(bubble, markdown) {
+      if (!window.marked || !window.DOMPurify) {
+        bubble.textContent = markdown;
+        return;
+      }
+
+      const unsafeHtml = window.marked.parse(markdown, {
+        breaks: true,
+        gfm: true
+      });
+      bubble.innerHTML = window.DOMPurify.sanitize(unsafeHtml);
+
+      bubble.querySelectorAll("table").forEach((table) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "markdown-table-wrap";
+        table.replaceWith(wrapper);
+        wrapper.append(table);
+      });
+
+      bubble.querySelectorAll("pre").forEach((pre) => {
+        const code = pre.querySelector("code");
+        if (!code) return;
+
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.className = "code-copy";
+        copyButton.title = "复制代码";
+        copyButton.textContent = "复制";
+        copyButton.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(code.textContent || "");
+            copyButton.textContent = "已复制";
+          } catch (error) {
+            copyButton.textContent = "复制失败";
+          }
+          window.setTimeout(() => {
+            copyButton.textContent = "复制";
+          }, 1600);
+        });
+        pre.append(copyButton);
+      });
+    }
+
+    function decodeKnowledgeSources(encodedSources) {
+      if (!encodedSources) return [];
+
+      try {
+        const base64 = encodedSources.replace(/-/g, "+").replace(/_/g, "/");
+        const binary = atob(base64);
+        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        return JSON.parse(new TextDecoder("utf-8").decode(bytes));
+      } catch (error) {
+        console.warn("无法读取知识库引用来源", error);
+        return [];
+      }
+    }
+
+    function appendKnowledgeSources(message, sources) {
+      if (!sources.length) return;
+
+      const bubble = message.querySelector(".bubble");
+      const details = document.createElement("details");
+      details.className = "knowledge-sources";
+
+      const summary = document.createElement("summary");
+      summary.textContent = `参考了 ${sources.length} 条知识库资料`;
+      details.append(summary);
+
+      const list = document.createElement("div");
+      list.className = "knowledge-source-list";
+      sources.forEach((source, index) => {
+        const item = document.createElement("article");
+        item.className = "knowledge-source";
+
+        const sourceTitle = document.createElement("div");
+        sourceTitle.className = "knowledge-source-title";
+        sourceTitle.textContent = `${index + 1}. ${source.filename} · 文本块 #${source.chunk_id}`;
+
+        const excerpt = document.createElement("p");
+        excerpt.className = "knowledge-source-excerpt";
+        excerpt.textContent = source.excerpt;
+
+        item.append(sourceTitle, excerpt);
+        list.append(item);
+      });
+
+      details.append(list);
+      bubble.append(details);
     }
 
     function createThinkingMessage() {
@@ -1148,21 +1413,28 @@
           throw new Error("浏览器不支持流式响应");
         }
 
+        const knowledgeSources = decodeKnowledgeSources(
+          response.headers.get("X-Knowledge-Sources")
+        );
         thinkingMessage.remove();
         assistantMessage = createMessage("", "assistant");
         const assistantBubble = assistantMessage.querySelector(".bubble");
         const reader = response.body.getReader();
         const decoder = new TextDecoder("utf-8");
+        let markdownContent = "";
 
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
 
-          assistantBubble.textContent += decoder.decode(value, { stream: true });
+          markdownContent += decoder.decode(value, { stream: true });
+          assistantBubble.textContent = markdownContent;
           messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
         }
 
-        assistantBubble.textContent += decoder.decode();
+        markdownContent += decoder.decode();
+        renderAssistantMarkdown(assistantBubble, markdownContent);
+        appendKnowledgeSources(assistantMessage, knowledgeSources);
         await syncStreamMessageIds(userMessage, assistantMessage);
       } catch (error) {
         if (assistantMessage && !assistantMessage.textContent.trim()) {
@@ -1284,6 +1556,29 @@
       knowledgeDocumentMenu.hidden = false;
       knowledgeDocumentMenu.style.left = `${Math.min(event.clientX, window.innerWidth - 184)}px`;
       knowledgeDocumentMenu.style.top = `${Math.min(event.clientY, window.innerHeight - 52)}px`;
+    });
+
+    knowledgeList.addEventListener("dblclick", (event) => {
+      const item = event.target.closest(".knowledge-document[data-document-id]");
+      if (!item) return;
+
+      void previewKnowledgeDocument(
+        Number(item.dataset.documentId),
+        item.title
+      );
+    });
+
+    knowledgeList.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+
+      const item = event.target.closest(".knowledge-document[data-document-id]");
+      if (!item) return;
+
+      event.preventDefault();
+      void previewKnowledgeDocument(
+        Number(item.dataset.documentId),
+        item.title
+      );
     });
 
     deleteConversationAction.addEventListener("click", async () => {
