@@ -1,5 +1,31 @@
 # 更新日志
 
+## v2.0.0 - 2026-08-07
+
+### 新增
+
+- 知识库上传改为 Celery + Redis 异步任务：上传接口快速返回，后台完成 TXT、PDF、DOCX、图片 OCR、文本切分、Embedding 和向量入库。
+- 新增任务进度查询接口：`GET /api/knowledge/tasks/{task_id}`，前端可展示排队、解析、向量化、图谱构建、完成或失败状态。
+- 新增本地 GPU Rerank：使用 `BAAI/bge-reranker-base` 对混合检索候选内容精排，提高 RAG 引用的相关性。
+- 新增 Graph RAG：从知识库构建实体和关系，并在聊天时按需注入图谱上下文。
+- 新增 Redis RAG 检索缓存：相同用户的重复问题直接复用检索结果，默认缓存 300 秒。
+- 聊天界面增加深度思考、联网搜索、图谱增强开关，以及知识库任务进度和回答耗时展示。
+
+### 改进
+
+- 服务启动时预热 Embedding 与 Rerank 模型，减少首次知识库问答的模型加载等待。
+- Graph RAG 默认关闭，避免普通聊天额外调用大模型；需要关系推理时由用户按需开启。
+- 流式聊天增加分段耗时日志，记录上下文构建、知识库检索、图谱/联网、首字、保存和总耗时，便于定位慢请求。
+- 知识库处理中的 Embedding 继续按批执行，并将进度限制在 40%-70%，避免进入图谱阶段时进度倒退。
+- 知识库文档新增或删除后会清除该用户的 RAG 缓存，避免读取到旧检索结果。
+- 启动脚本优先从系统 PATH 查找 Redis，同时兼容 `C:\Redis\redis-server.exe`。
+
+### 升级说明
+
+- 新增依赖 `celery` 和 `redis`，升级后请重新执行 `pip install -r requirements.txt`。
+- 需要运行 Redis 服务；数据库会在启动时自动创建 `knowledge_task`、`knowledge_entity` 和 `knowledge_relation` 表。
+- RAG 缓存使用 Redis 的数据库 2；如与已有 Redis 用途冲突，可通过 `.env` 中的 `REDIS_CACHE_URL` 调整。
+
 ## v1.8.0 - 2026-07-29
 
 ### 新增

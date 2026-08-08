@@ -8,6 +8,12 @@ from config.database import async_engine
 from models.user import Base
 from routers import chat, conversation, image, knowledge, message, user
 from models import conversation_summary
+from models.knowledge_graph import KnowledgeEntity, KnowledgeRelation
+from models.knowledge_task import KnowledgeTask
+from starlette.concurrency import run_in_threadpool
+
+from services.embedding import get_embedding_model
+from services.reranker import get_reranker
 
 app = FastAPI(title="智识库 API")
 
@@ -35,6 +41,14 @@ async def create_tables() -> None:
 @app.on_event("startup")
 async def startup_event() -> None:
     await create_tables()
+
+    print("Loading embedding model...")
+    await run_in_threadpool(get_embedding_model)
+
+    print("Loading reranker model...")
+    await run_in_threadpool(get_reranker)
+
+    print("AI models are ready.")
 
 
 app.include_router(user.router)

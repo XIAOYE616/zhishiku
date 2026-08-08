@@ -1,6 +1,6 @@
 # 智识库
 
-当前版本：`v1.8.0`
+当前版本：`v2.0.0`
 
 一个基于 FastAPI 的个人 AI 助手项目。它把聊天、知识库检索、联网搜索和图片生成放在同一个本地 Web 应用中。
 
@@ -12,6 +12,10 @@
 - Tavily 联网搜索，并把搜索结果作为回答参考
 - 知识库：支持 TXT、图片 OCR、PDF、Word 文档，包含切分、Embedding、ChromaDB 混合检索和 RAG 问答
 - 混合检索：同时使用语义向量检索和关键词精确检索，并通过 RRF 融合排序，改善术语、缩写和错误码的命中效果
+- Rerank 精排：使用本地 GPU Cross Encoder 对混合检索候选结果再次排序，提高 RAG 引用的相关性
+- 异步知识库处理：文件上传后由 Celery + Redis 在后台完成解析、OCR、向量化和图谱构建，前端展示任务进度
+- Graph RAG：按需从知识图谱补充实体关系，默认关闭，避免为普通问题额外增加模型调用
+- 检索缓存与性能观测：Redis 缓存重复问题的 RAG 结果；聊天日志记录上下文、检索、首字和完整流式耗时
 - PDF 支持可复制文本提取；扫描 PDF 自动进入本地 OCR，最多处理 20 页
 - Word 支持读取段落和表格内容；知识库文件可在前端双击预览原文件
 - RAG 回答展示引用来源，标明参考文件和文本块
@@ -35,6 +39,7 @@ CREATE DATABASE zhishiku DEFAULT CHARACTER SET utf8mb4;
 ```
 
 - 若要使用知识库向量化，需要 NVIDIA 显卡和可用的 CUDA 驱动。没有 GPU 时，可把 `requirements.txt` 中的 `onnxruntime-gpu` 改为 `onnxruntime`，并在 `services/embedding.py` 中启用 CPU provider。
+- 知识库异步处理依赖 Redis。请确保 `redis-server` 已加入系统 PATH；启动脚本也兼容 `C:\Redis\redis-server.exe`。
 
 ### 2. 安装依赖
 
@@ -61,6 +66,10 @@ Copy-Item .env.example .env
 | `DEEPSEEK_API_KEY` | DeepSeek 对话 | 聊天功能需要 |
 | `TAVILY_API_KEY` | Tavily 联网搜索 | 联网搜索需要 |
 | `QWEN_API_KEY` | 阿里云百炼图片生成 | 生图功能需要 |
+| `CELERY_BROKER_URL` | Celery Redis 任务队列 | 知识库上传需要 |
+| `CELERY_RESULT_BACKEND` | Celery Redis 结果存储 | 知识库上传需要 |
+| `REDIS_CACHE_URL` | RAG 检索缓存 Redis 地址 | 建议填写 |
+| `RAG_CACHE_TTL_SECONDS` | RAG 缓存有效期（秒） | 建议填写 |
 
 生成 `JWT_SECRET_KEY`：
 

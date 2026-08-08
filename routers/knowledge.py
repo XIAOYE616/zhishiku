@@ -1,7 +1,13 @@
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    UploadFile,
+)
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,20 +15,17 @@ from config.database import get_db
 from dependencies.auth import get_current_user
 from models.user import User
 from models.knowledge import KnowledgeChunk, KnowledgeDocument
-from utils.text_splitter import split_text
+from models.knowledge_graph import KnowledgeRelation
+from models.knowledge_task import KnowledgeTask
 from starlette.concurrency import run_in_threadpool
 
-from services.embedding import embed_texts
 from services.vector_store import add_chunks, delete_document_vectors
-from PIL import UnidentifiedImageError
+from services.cache import invalidate_user_rag_cache
 from fastapi.responses import FileResponse
-from services.ocr import extract_text_from_image
-from services.document_parser import (
-    extract_text_from_docx,
-    extract_text_from_pdf,
-)
 from fastapi import Query
 from crud.knowledge_search import search_chunks_by_keyword
+from crud.knowledge_task import create_task, get_task_by_id
+from worker.tasks import process_knowledge_task
 
 router = APIRouter(
     prefix="/api/knowledge",
@@ -77,6 +80,7 @@ async def list_documents(
 #上传文件
 @router.post("/upload")
 async def upload_document(
+
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
@@ -106,80 +110,6 @@ async def upload_document(
             detail="文件不能超过 10MB"
         )
 
-    if file_type == "txt":
-        try:
-            text = content.decode("utf-8")
-        except UnicodeDecodeError:
-            raise HTTPException(
-                status_code=400,
-                detail="TXT 文件必须使用 UTF-8 编码"
-            )
-
-    elif file_type in {"png", "jpg", "jpeg"}:
-        try:
-            text = await run_in_threadpool(
-                extract_text_from_image,
-                content
-            )
-        except UnidentifiedImageError:
-            raise HTTPException(
-                status_code=400,
-                detail="无法读取图片文件"
-            )
-        except Exception as error:
-            raise HTTPException(
-                status_code=500,
-                detail=f"OCR 识别失败：{error}"
-            )
-
-    elif file_type == "docx":
-        try:
-            text = await run_in_threadpool(     #run_in_threadpool放进线程池执行 DOCX、PDF 读取和扫描 PDF 的 OCR 都可能阻塞，不能直接在 FastAPI 异步接口里运行
-                extract_text_from_docx,
-                content
-            )
-        except Exception as error:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Word 文档解析失败：{error}"
-            )
-
-    elif file_type == "pdf":
-        try:
-            text = await run_in_threadpool(      #run_in_threadpool放进线程池执行 DOCX、PDF 读取和扫描 PDF 的 OCR 都可能阻塞，不能直接在 FastAPI 异步接口里运行
-                extract_text_from_pdf,
-                content
-            )
-        except ValueError as error:
-            raise HTTPException(
-                status_code=400,
-                detail=str(error)
-            )
-        except Exception as error:
-            raise HTTPException(
-                status_code=500,
-                detail=f"PDF 解析失败：{error}"
-            )
-
-    if not text.strip():
-        raise HTTPException(
-            status_code=400,
-            detail="文件中没有识别到可用文字"
-        )
-
-    chunks = split_text(text)
-
-    if not chunks:
-        raise HTTPException(
-            status_code=400,
-            detail="文件切分后没有可用文本"
-        )
-
-
-
-    if not content:
-        raise HTTPException(status_code=400, detail="文件不能为空")
-
     UPLOAD_DIR.mkdir(exist_ok=True)  #创建目录，如果已存在也不报错
 
     saved_name = f"{uuid4().hex}.{file_type}"
@@ -194,48 +124,23 @@ async def upload_document(
     )
 
     db.add(document)
-    await db.flush()  #flush() 会先把 KnowledgeDocument 写入数据库并得到 document.id，但还没有真正提交事务。
-    chunk_objects = []  #保存每一个刚创建的 KnowledgeChunk 对象
-
-    for index, chunk in enumerate(chunks):
-        chunk_obj = KnowledgeChunk(
-            document_id=document.id,
-            content=chunk,
-            chunk_index=index
-        )
-
-        db.add(chunk_obj)
-        chunk_objects.append(chunk_obj)
-
-    # Flush the chunks so MySQL assigns an id to every chunk object.
-    await db.flush()
-
-    chunk_ids = [chunk_obj.id for chunk_obj in chunk_objects]
-
-    # Process large documents in small batches to avoid exhausting GPU memory.
-    batch_size = 32
-    for start in range(0, len(chunks), batch_size):
-        batch_chunks = chunks[start:start + batch_size]
-        batch_chunk_ids = chunk_ids[start:start + batch_size]
-
-        embeddings = await run_in_threadpool(embed_texts, batch_chunks)
-        await run_in_threadpool(
-            add_chunks,
-            current_user.userid,
-            document.id,
-            batch_chunk_ids,
-            batch_chunks,
-            embeddings,
-        )
-
     await db.commit()
-    await db.refresh(document)
+
+    task = await create_task(
+        db=db,
+        user_id=current_user.userid,
+        document_id=document.id
+    )
+
+    process_knowledge_task.delay(task.id)  #.delay() 的作用是：把任务发送到 Redis
+
 
     return {
-        "message": "文件上传并切分成功",
+        "message": "文件上传成功，正在后台处理",
         "document_id": document.id,
         "filename": document.filename,
-        "chunk_count": len(chunks)
+        "task_id": task.id,
+        "status": task.status,
     }
 
 #查看知识库
@@ -313,6 +218,18 @@ async def delete_document(
         delete_document_vectors,
         document.id
     )
+
+    # Relations and tasks reference the document's chunks/document.
+    await db.execute(
+        delete(KnowledgeRelation).where(
+            KnowledgeRelation.document_id == document.id
+        )
+    )
+    await db.execute(
+        delete(KnowledgeTask).where(
+            KnowledgeTask.document_id == document.id
+        )
+    )
     stmt = delete(KnowledgeChunk).where(
         KnowledgeChunk.document_id == document.id
     )
@@ -320,6 +237,8 @@ async def delete_document(
     file_path = Path(document.file_path)
     await db.delete(document)
     await db.commit()
+
+    await invalidate_user_rag_cache(current_user.userid)
 
     if file_path.exists():
         file_path.unlink()
@@ -354,4 +273,33 @@ async def search_knowledge(
     return {
         "message": "关键词搜索成功",
         "data": results
+    }
+
+@router.get("/tasks/{task_id}")
+async def get_knowledge_task_api(
+    task_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    task = await get_task_by_id(
+        db=db,
+        task_id=task_id,
+        user_id=current_user.userid
+    )
+
+    if task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="任务不存在或无权访问"
+        )
+
+    return {
+        "task_id": task.id,
+        "document_id": task.document_id,
+        "status": task.status,
+        "stage": task.stage,
+        "progress": task.progress,
+        "error_message": task.error_message,
+        "created_at": task.created_at.isoformat(),
+        "updated_at": task.updated_at.isoformat()
     }

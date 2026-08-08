@@ -5,6 +5,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from crud.knowledge_search import search_chunks_by_keyword
 from services.rag import retrieve_knowledge
+from starlette.concurrency import run_in_threadpool
+from services.cache import get_rag_cache, set_rag_cache
+from services.reranker import rerank_chunks
 
 
 RRF_K = 60  # RRF算法的平滑参数，K越小排名影响越大
@@ -78,16 +81,30 @@ async def hybrid_search(
     question: str,
     limit: int = 5
 ) -> list[dict]:
+    #redis 缓存命中，直接返回缓存结果
+    cached_chunks = await get_rag_cache(
+        user_id,
+        question
+    )
+
+    if cached_chunks is not None:
+        print(
+            f"RAG cache hit: user_id={user_id}, "
+            f"chunk_count={len(cached_chunks)}"
+        )
+        return cached_chunks[:limit]
+    # 先多召回一些候选文本，再交给 Rerank 精排。
+    candidate_limit = max(limit * 3, 15)
+
     keywords = extract_keywords(question)
 
     vector_task = retrieve_knowledge(
         user_id,
         question,
-        limit=limit
+        limit=candidate_limit
     )
 
     async def search_all_keywords() -> list[dict]:
-        """同一个 AsyncSession 不能并发 execute，因此关键词查询必须依次执行。"""
         keyword_chunks = []
 
         for keyword in keywords:
@@ -95,20 +112,41 @@ async def hybrid_search(
                 db,
                 user_id,
                 keyword,
-                limit
+                candidate_limit
             )
             keyword_chunks.extend(result_list)
 
         return keyword_chunks
 
-    # 向量检索不使用 db，可与这一组顺序数据库查询并行进行。
     vector_chunks, keyword_chunks = await asyncio.gather(
         vector_task,
         search_all_keywords()
     )
 
-    return merge_with_rrf(
+    # 先合并并保留 15 个候选，而不是立即截成最终 5 个。
+    candidate_chunks = merge_with_rrf(
         vector_chunks,
         keyword_chunks,
+        limit=candidate_limit
+    )
+
+    # Rerank 是同步 GPU 推理，放到线程池避免阻塞 FastAPI 事件循环。
+    final_chunks = await run_in_threadpool(
+        rerank_chunks,
+        question,
+        candidate_chunks,
         limit
     )
+
+    await set_rag_cache(
+        user_id,
+        question,
+        final_chunks
+    )
+
+    print(
+        f"RAG cache miss: user_id={user_id}, "
+        f"chunk_count={len(final_chunks)}"
+    )
+
+    return final_chunks

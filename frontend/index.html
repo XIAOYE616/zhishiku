@@ -302,6 +302,18 @@
     .knowledge-source { border: 1px solid #e0eee5; border-radius: 6px; background: #f7fbf8; padding: 8px; }
     .knowledge-source-title { color: #397558; font-size: 11px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .knowledge-source-excerpt { margin: 4px 0 0; color: #6a786f; font-size: 11px; line-height: 1.55; white-space: pre-wrap; }
+    .response-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 -2px;
+      padding-top: 8px;
+      border-top: 1px solid #e6eee9;
+      color: #718278;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .response-metrics span + span { padding-left: 8px; border-left: 1px solid #dfe9e3; }
 
     .composer { flex: 0 0 auto; padding: 14px 0 18px; background: var(--canvas); }
     .composer-box {
@@ -380,6 +392,8 @@
     .tool.deep-thinking.is-active .tool-badge { background: #bdeacb; color: #1f6e4e; }
     .tool.web-search.is-active { border-color: #62b784; background: #edf9f1; box-shadow: 0 5px 16px rgba(47, 138, 104, .12); }
     .tool.web-search.is-active .tool-badge { background: #bdeacb; color: #1f6e4e; }
+    .tool.graph-rag.is-active { border-color: #62b784; background: #edf9f1; box-shadow: 0 5px 16px rgba(47, 138, 104, .12); }
+    .tool.graph-rag.is-active .tool-badge { background: #bdeacb; color: #1f6e4e; }
     .tool.knowledge-upload.is-uploading { cursor: wait; opacity: .72; }
     .tool.knowledge-upload.is-uploading .tool-badge { animation: spinner .8s linear infinite; }
     .tool-badge {
@@ -398,6 +412,19 @@
     .knowledge-count { color: #438563; font-size: 11px; }
     .knowledge-list { display: grid; gap: 7px; max-height: 210px; overflow: auto; padding-right: 2px; }
     .knowledge-empty { margin: 4px 2px; color: #9a998f; font-size: 11px; line-height: 1.6; }
+    .knowledge-task-panel { margin: 10px 1px 0; padding: 10px; border: 1px solid #cfe8d7; border-radius: 7px; background: #f7fcf8; }
+    .knowledge-task-panel.is-failed { border-color: #efc7c0; background: #fff8f6; }
+    .knowledge-task-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .knowledge-task-icon { flex: 0 0 auto; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; background: #dff3e7; color: #277452; font-size: 11px; font-weight: 800; }
+    .knowledge-task-panel.is-failed .knowledge-task-icon { background: #f8ded9; color: #ae4d43; }
+    .knowledge-task-copy { min-width: 0; flex: 1; }
+    .knowledge-task-title { overflow: hidden; color: #397558; font-size: 11px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+    .knowledge-task-stage { margin-top: 3px; color: #789083; font-size: 10px; }
+    .knowledge-task-percent { flex: 0 0 auto; color: #397558; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 750; }
+    .knowledge-progress-track { height: 5px; margin-top: 9px; overflow: hidden; border-radius: 999px; background: #dceee2; }
+    .knowledge-progress-value { width: 0; height: 100%; border-radius: inherit; background: #59a97b; transition: width .35s ease; }
+    .knowledge-task-panel.is-failed .knowledge-progress-value { background: #d87568; }
+    .knowledge-task-error { margin: 7px 0 0; color: #ae4d43; font-size: 10px; line-height: 1.45; }
     .knowledge-document { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border: 1px solid #ece9df; border-radius: 6px; background: rgba(255, 254, 250, .76); cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
     .knowledge-document:hover { border-color: #9dceaf; background: #f5fbf7; transform: translateY(-1px); }
     .knowledge-document:focus-visible { outline: 2px solid #77bd93; outline-offset: 2px; }
@@ -597,6 +624,7 @@
         </button>
         <button id="deep-thinking-button" class="tool deep-thinking" type="button" aria-pressed="false" title="切换深度思考模式"><span class="tool-badge">◌</span><span>深度思考<small id="deep-thinking-status">使用更强模型分析复杂问题</small></span></button>
         <button id="web-search-button" class="tool web-search" type="button" aria-pressed="false" title="切换联网搜索模式"><span class="tool-badge">⌕</span><span>联网搜索<small id="web-search-status">使用互联网资料补充回答</small></span></button>
+        <button id="graph-rag-button" class="tool graph-rag" type="button" aria-pressed="false" title="切换知识图谱增强"><span class="tool-badge">◫</span><span>图谱增强<small id="graph-rag-status">按需查询知识关系</small></span></button>
         <button class="tool feature-placeholder" type="button"><span class="tool-badge">▤</span><span>个人知识库<small>上传资料后可用</small></span></button>
         <button id="image-creation-button" class="tool image-creation" type="button" title="使用通义万相生成图片"><span class="tool-badge">✦</span><span>图片创作<small>根据文字描述生成图片</small></span></button>
       </div>
@@ -607,6 +635,20 @@
         </div>
         <div id="knowledge-list" class="knowledge-list">
           <p class="knowledge-empty">登录后会显示你上传的资料。</p>
+        </div>
+        <div id="knowledge-task-panel" class="knowledge-task-panel" hidden aria-live="polite">
+          <div class="knowledge-task-head">
+            <span id="knowledge-task-icon" class="knowledge-task-icon" aria-hidden="true">↗</span>
+            <div class="knowledge-task-copy">
+              <div id="knowledge-task-title" class="knowledge-task-title">正在处理知识库</div>
+              <div id="knowledge-task-stage" class="knowledge-task-stage">等待任务开始</div>
+            </div>
+            <span id="knowledge-task-percent" class="knowledge-task-percent">0%</span>
+          </div>
+          <div class="knowledge-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="知识库处理进度">
+            <div id="knowledge-task-progress" class="knowledge-progress-value"></div>
+          </div>
+          <p id="knowledge-task-error" class="knowledge-task-error" hidden></p>
         </div>
       </section>
       <p class="status"><b>●</b> 已连接 FastAPI、JWT 与 DeepSeek<br />知识库、联网与图片能力等待后续接入。</p>
@@ -694,6 +736,14 @@
     const knowledgeUploadStatus = document.querySelector("#knowledge-upload-status");
     const knowledgeList = document.querySelector("#knowledge-list");
     const knowledgeCount = document.querySelector("#knowledge-count");
+    const knowledgeTaskPanel = document.querySelector("#knowledge-task-panel");
+    const knowledgeTaskIcon = document.querySelector("#knowledge-task-icon");
+    const knowledgeTaskTitle = document.querySelector("#knowledge-task-title");
+    const knowledgeTaskStage = document.querySelector("#knowledge-task-stage");
+    const knowledgeTaskPercent = document.querySelector("#knowledge-task-percent");
+    const knowledgeTaskProgress = document.querySelector("#knowledge-task-progress");
+    const knowledgeTaskError = document.querySelector("#knowledge-task-error");
+    const knowledgeTaskProgressbar = knowledgeTaskPanel?.querySelector('[role="progressbar"]');
     const imageCreationButton = document.querySelector("#image-creation-button");
     const imageModal = document.querySelector("#image-modal");
     const imageCloseButton = document.querySelector("#image-close-button");
@@ -710,6 +760,8 @@
     const deepThinkingStatus = document.querySelector("#deep-thinking-status");
     const webSearchButton = document.querySelector("#web-search-button");
     const webSearchStatus = document.querySelector("#web-search-status");
+    const graphRagButton = document.querySelector("#graph-rag-button");
+    const graphRagStatus = document.querySelector("#graph-rag-status");
     const legacyKnowledgeTool = [...document.querySelectorAll(".tool.feature-placeholder")]
       .find((tool) => tool.textContent.includes("个人知识库"));
 
@@ -741,6 +793,7 @@
     let authMode = "login";
     let chatMode = "normal";
     let useWebSearch = false;
+    let useGraphRag = false;
 
     function getToken() {
       return localStorage.getItem("access_token");
@@ -791,6 +844,15 @@
       webSearchStatus.textContent = enabled
         ? "已开启，将先搜索互联网资料"
         : "使用互联网资料补充回答";
+    }
+
+    function setGraphRag(enabled) {
+      useGraphRag = enabled;
+      graphRagButton.classList.toggle("is-active", enabled);
+      graphRagButton.setAttribute("aria-pressed", String(enabled));
+      graphRagStatus.textContent = enabled
+        ? "已开启，将查询知识关系"
+        : "按需查询知识关系";
     }
 
     function setLoggedInUser(userid) {
@@ -1046,8 +1108,63 @@
       knowledgeUploadButton.disabled = isUploading;
       knowledgeUploadButton.classList.toggle("is-uploading", isUploading);
       knowledgeUploadStatus.textContent = isUploading
-        ? "正在识别文件并生成向量..."
+        ? "后台处理中..."
         : "支持 TXT、图片、PDF、Word 文档";
+    }
+
+    const knowledgeTaskStageLabels = {
+      queued: "等待任务开始",
+      parsing: "正在解析文件",
+      embedding: "正在生成向量",
+      graph: "正在构建知识图谱",
+      completed: "处理完成",
+      failed: "处理失败"
+    };
+
+    function renderKnowledgeTask(task, filename = "知识库文件") {
+      const progress = Math.max(0, Math.min(100, Number(task.progress) || 0));
+      const isFailed = task.status === "failed";
+
+      knowledgeTaskPanel.hidden = false;
+      knowledgeTaskPanel.classList.toggle("is-failed", isFailed);
+      knowledgeTaskIcon.textContent = isFailed ? "!" : progress >= 100 ? "✓" : "↗";
+      knowledgeTaskTitle.textContent = filename;
+      knowledgeTaskStage.textContent = knowledgeTaskStageLabels[task.stage]
+        || "正在处理知识库";
+      knowledgeTaskPercent.textContent = `${progress}%`;
+      knowledgeTaskProgress.style.width = `${progress}%`;
+      knowledgeTaskProgressbar?.setAttribute("aria-valuenow", String(progress));
+      knowledgeTaskError.hidden = !isFailed;
+      knowledgeTaskError.textContent = isFailed
+        ? (task.error_message || "后台处理失败，请稍后重试")
+        : "";
+    }
+
+    async function pollKnowledgeTask(taskId, filename) {
+      const token = getToken();
+
+      for (let attempt = 0; attempt < 180; attempt += 1) {
+        const response = await fetch(
+          `${API_BASE_URL}/api/knowledge/tasks/${taskId}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const task = await readApiResponse(response);
+
+        if (!response.ok) {
+          throw new Error(task.detail || "无法读取知识库任务状态");
+        }
+
+        renderKnowledgeTask(task, filename);
+
+        if (task.status === "completed") return task;
+        if (task.status === "failed") {
+          throw new Error(task.error_message || "知识库后台处理失败");
+        }
+
+        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+      }
+
+      throw new Error("知识库处理时间过长，请稍后刷新查看");
     }
 
     function renderKnowledgeDocuments(documents, isLoggedIn = true) {
@@ -1161,8 +1278,18 @@
           throw new Error(data.detail || "知识库上传失败");
         }
 
-        showToast(`已上传 ${data.filename}，切分为 ${data.chunk_count} 个文本块`);
+        renderKnowledgeTask(
+          {
+            status: data.status || "queued",
+            stage: "queued",
+            progress: 0
+          },
+          data.filename
+        );
+        showToast(`${data.filename} 已加入后台处理队列`);
+        await pollKnowledgeTask(data.task_id, data.filename);
         await loadKnowledgeDocuments();
+        showToast(`${data.filename} 处理完成`);
       } catch (error) {
         showToast(error.message || "无法上传知识库文件");
       } finally {
@@ -1326,6 +1453,28 @@
       bubble.append(details);
     }
 
+    function formatResponseDuration(durationMs) {
+      const seconds = durationMs / 1000;
+      return seconds < 10 ? `${seconds.toFixed(1)} 秒` : `${Math.round(seconds)} 秒`;
+    }
+
+    function appendResponseMetrics(message, requestStartedAt, firstTokenAt, finishedAt) {
+      const bubble = message.querySelector(".bubble");
+      const metrics = document.createElement("footer");
+      metrics.className = "response-metrics";
+
+      const firstToken = document.createElement("span");
+      firstToken.textContent = firstTokenAt === null
+        ? "未收到有效回复"
+        : `首字 ${formatResponseDuration(firstTokenAt - requestStartedAt)}`;
+
+      const total = document.createElement("span");
+      total.textContent = `总耗时 ${formatResponseDuration(finishedAt - requestStartedAt)}`;
+
+      metrics.append(firstToken, total);
+      bubble.append(metrics);
+    }
+
     function createThinkingMessage() {
       const message = document.createElement("article");
       message.className = "message assistant thinking";
@@ -1379,6 +1528,7 @@
       sendButton.classList.add("is-loading");
       const thinkingMessage = createThinkingMessage();
       let assistantMessage = null;
+      const requestStartedAt = performance.now();
 
       try {
         const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
@@ -1391,7 +1541,8 @@
             conversation_id: currentConversationId,
             message: content,
             mode: chatMode,
-            use_web: useWebSearch
+            use_web: useWebSearch,
+            use_graph: useGraphRag
           })
         });
 
@@ -1422,11 +1573,15 @@
         const reader = response.body.getReader();
         const decoder = new TextDecoder("utf-8");
         let markdownContent = "";
+        let firstTokenAt = null;
 
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
 
+          if (firstTokenAt === null && value && value.byteLength > 0) {
+            firstTokenAt = performance.now();
+          }
           markdownContent += decoder.decode(value, { stream: true });
           assistantBubble.textContent = markdownContent;
           messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
@@ -1435,6 +1590,12 @@
         markdownContent += decoder.decode();
         renderAssistantMarkdown(assistantBubble, markdownContent);
         appendKnowledgeSources(assistantMessage, knowledgeSources);
+        appendResponseMetrics(
+          assistantMessage,
+          requestStartedAt,
+          firstTokenAt,
+          performance.now()
+        );
         await syncStreamMessageIds(userMessage, assistantMessage);
       } catch (error) {
         if (assistantMessage && !assistantMessage.textContent.trim()) {
@@ -1718,6 +1879,11 @@
     webSearchButton.addEventListener("click", () => {
       setWebSearch(!useWebSearch);
       showToast(useWebSearch ? "已开启联网搜索" : "已关闭联网搜索");
+    });
+
+    graphRagButton.addEventListener("click", () => {
+      setGraphRag(!useGraphRag);
+      showToast(useGraphRag ? "已开启图谱增强" : "已关闭图谱增强");
     });
 
     document.querySelectorAll(".feature-placeholder").forEach((button) => {
