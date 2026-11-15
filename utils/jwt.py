@@ -38,10 +38,10 @@ def decode_access_token(token: str) -> int | None:
 
         userid = payload.get("sub")
 
-        if userid is None:
+        if not isinstance(userid, str) or not userid.isascii() or not userid.isdecimal():
             return None
+        value = int(userid)
+        return value if 1 <= value <= 2147483647 else None
 
-        return int(userid)
-
-    except (JWTError, ValueError):
+    except (JWTError, ValueError, TypeError):
         return None

@@ -1,0 +1,10 @@
+{
+  "pages": ["pages/chat/index", "pages/knowledge/index", "pages/profile/index", "pages/login/index"],
+  "window": {"navigationBarTitleText": "智识库", "navigationBarBackgroundColor": "#ffffff", "navigationBarTextStyle": "black", "backgroundColor": "#fafafa"},
+  "tabBar": {"color": "#929299", "selectedColor": "#242428", "backgroundColor": "#ffffff", "borderStyle": "white", "list": [
+    {"pagePath": "pages/chat/index", "text": "聊天", "iconPath":"assets/chat.png", "selectedIconPath":"assets/chat-active.png"},
+    {"pagePath": "pages/knowledge/index", "text": "知识库", "iconPath":"assets/knowledge.png", "selectedIconPath":"assets/knowledge-active.png"},
+    {"pagePath": "pages/profile/index", "text": "我的", "iconPath":"assets/profile.png", "selectedIconPath":"assets/profile-active.png"}
+  ]},
+  "style": "v2", "sitemapLocation": "sitemap.json", "lazyCodeLoading": "requiredComponents"
+}

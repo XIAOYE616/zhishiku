@@ -23,13 +23,15 @@ def get_cache_client() -> Redis:
 
         _cache_client = from_url(
             redis_url,
-            decode_responses=True
+            decode_responses=True,
+            socket_connect_timeout=2,
+            socket_timeout=3,
         )
 
     return _cache_client
 
 
-def make_rag_cache_key(user_id: int, question: str) -> str:
+def make_rag_cache_key(user_id: int, question: str, scope_key: str | None = None) -> str:
     normalized_question = " ".join(
         question.strip().lower().split()
     )
@@ -38,23 +40,32 @@ def make_rag_cache_key(user_id: int, question: str) -> str:
         normalized_question.encode("utf-8")
     ).hexdigest()
 
-    return f"rag:v1:user:{user_id}:query:{question_hash}"
+    if scope_key is None:
+        return f"rag:v3:user:{user_id}:query:{question_hash}"
+    scope_hash = sha256(scope_key.encode()).hexdigest()
+    return f"rag:v3:user:{user_id}:scope:{scope_hash}:query:{question_hash}"
 
 
 async def get_rag_cache(
     user_id: int,
-    question: str
+    question: str,
+    scope_key: str | None = None
 ) -> list[dict] | None:
     try:
         cache_client = get_cache_client()
-        cache_key = make_rag_cache_key(user_id, question)
+        cache_key = make_rag_cache_key(user_id, question, scope_key)
 
         cached_value = await cache_client.get(cache_key)
 
         if cached_value is None:
             return None
 
-        return json.loads(cached_value)
+        chunks = json.loads(cached_value)
+        if not isinstance(chunks, list) or any(not isinstance(c, dict) or
+            not isinstance(c.get("content"), str) or not isinstance(c.get("chunk_id"), (str, int))
+            for c in chunks):
+            return None
+        return chunks
 
     except (RedisError, json.JSONDecodeError):
         return None
@@ -63,11 +74,12 @@ async def get_rag_cache(
 async def set_rag_cache(
     user_id: int,
     question: str,
-    chunks: list[dict]
+    chunks: list[dict],
+    scope_key: str | None = None
 ) -> None:
     try:
         cache_client = get_cache_client()
-        cache_key = make_rag_cache_key(user_id, question)
+        cache_key = make_rag_cache_key(user_id, question, scope_key)
 
         ttl_seconds = int(
             os.getenv("RAG_CACHE_TTL_SECONDS", "300")
@@ -87,8 +99,9 @@ async def invalidate_user_rag_cache(user_id: int) -> None:
     """Remove a user's cached retrievals after their knowledge base changes."""
     try:
         cache_client = get_cache_client()
-        pattern = f"rag:v1:user:{user_id}:query:*"
-        keys = [key async for key in cache_client.scan_iter(match=pattern)]
+        keys = []
+        for version in (1, 2, 3):
+            keys.extend([key async for key in cache_client.scan_iter(match=f"rag:v{version}:user:{user_id}:*")])
 
         if keys:
             await cache_client.delete(*keys)

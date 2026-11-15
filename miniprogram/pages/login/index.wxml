@@ -1,0 +1,14 @@
+<view class="page-pad login-page">
+  <view class="brand-mark">知</view>
+  <view class="title">{{register ? '创建账号' : '欢迎回来'}}</view>
+  <view class="muted">登录后，让你的资料参与每一次回答。</view>
+  <view class="login-form">
+    <input class="field" type="number" maxlength="10" placeholder="数字账号" value="{{userid}}" bindinput="onUser" disabled="{{busy}}" />
+    <input class="field" password maxlength="72" placeholder="密码" value="{{password}}" bindinput="onPassword" disabled="{{busy}}" />
+    <view class="error login-error" wx:if="{{error}}">{{error}}</view>
+    <button class="primary pill login-submit" loading="{{busy}}" disabled="{{busy}}" bindtap="submit">{{register ? '注册并登录' : '登录'}}</button>
+    <button class="switch-mode" bindtap="toggle" disabled="{{busy}}">{{register ? '已有账号，去登录' : '没有账号？创建一个'}}</button>
+  </view>
+  <view class="muted tip">与网页版使用相同的账号。</view>
+  <button class="server-link" bindtap="openSettings">连接不上？设置服务器地址</button>
+</view>

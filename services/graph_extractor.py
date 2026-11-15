@@ -62,13 +62,17 @@ JSON 格式必须为：
 
     try:
         data = json.loads(content)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, TypeError):
         return {
             "entities": [],
             "relations": []
         }
 
+    if not isinstance(data, dict):
+        return {"entities": [], "relations": []}
+    entities, relations = data.get("entities"), data.get("relations")
     return {
-        "entities": data.get("entities", []),
-        "relations": data.get("relations", [])
+        "entities": [e for e in entities if isinstance(e, dict) and isinstance(e.get("name"), str)
+            and isinstance(e.get("entity_type", "其他"), str) and (e.get("description") is None or isinstance(e["description"], str))][:8] if isinstance(entities, list) else [],
+        "relations": [r for r in relations if isinstance(r, dict) and all(isinstance(r.get(k), str) for k in ("source", "target", "relation_type"))][:12] if isinstance(relations, list) else [],
     }

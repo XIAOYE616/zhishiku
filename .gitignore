@@ -11,18 +11,54 @@ __pycache__/
 # Runtime data: each user creates these locally
 chroma_data/
 .model-cache/
+paddle_models/
 uploads/
+digital_persona_store/
 *.log
 run_nailong.ps1
 
 # Test and build artefacts
 .pytest_cache/
+.playwright-cli/
 .coverage
 htmlcov/
 dist/
 build/
 *.egg-info/
+node_modules/
 
 # OS files
 Thumbs.db
 .DS_Store
+
+# Local WeChat developer-tool state
+miniprogram/project.private.config.json
+miniprogram/.miniprogram/
+
+# Local Dify deployment credentials and generated state
+dify/.private/
+dify/deployment.json
+
+# Private hardware pairing credentials
+hardware/device.local.json
+hardware/xiaozhi.local.json
+hardware/phone.local.json
+hardware/.tls/
+hardware/小智连接说明.txt
+hardware/xiaozhi-portal-*.local.json
+hardware/esp32s3_phone/.pio/
+hardware/esp32s3_phone/include/config.h
+
+# Local diagnostics, recordings, school paperwork and generated presentations
+logs/
+qa_final_*/
+~$*
+/*.docx
+/*.pdf
+/项目介绍PPT/
+/智识库应用介绍PPT/
+/桌面/
+dify/verification.json
+scripts/complete_plan_docx.py
+scripts/complete_proposal_docx.py
+scripts/export_project_plan.py

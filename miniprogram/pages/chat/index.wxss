@@ -1,0 +1,43 @@
+.chat-page { height: 100vh; display: flex; flex-direction: column; background: white; }
+.chat-toolbar { flex-shrink: 0; padding: 14rpx 28rpx; border-bottom: 1rpx solid #f2f2f4; }
+.toolbar-button { display: flex; align-items: center; gap: 10rpx; background: transparent; padding: 14rpx 8rpx; color: #77777f; font-size: 25rpx; }
+.history-icon { width: 26rpx; height: 22rpx; border-top: 2rpx solid #77777f; border-bottom: 2rpx solid #77777f; position: relative; }
+.history-icon::after { content: ''; position: absolute; left: 0; right: 6rpx; top: 8rpx; border-top: 2rpx solid #77777f; }
+.conversation-title { flex: 1; text-align: center; font-size: 25rpx; color: #73737b; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.new-button { width: 64rpx; height: 64rpx; background: #f6f6f8; font-size: 40rpx; font-weight: 300; }
+.messages { flex: 1; min-height: 0; height: 0; }
+.welcome { text-align: center; padding: 110rpx 28rpx; }
+.welcome-mark { margin: 0 auto 32rpx; width: 80rpx; height: 80rpx; display: flex; align-items: center; justify-content: center; color: white; background: #29292e; border-radius: 26rpx; font-size: 36rpx; }
+.welcome-title { font-size: 40rpx; font-weight: 600; margin-bottom: 18rpx; }
+.welcome-upload { display: inline-block; margin-top: 36rpx; font-size: 24rpx; }
+.message { padding: 20rpx 32rpx; display: flex; }
+.message.user { justify-content: flex-end; }
+.message-body { max-width: 100%; line-height: 1.85; overflow-wrap: anywhere; }
+.user .message-body { max-width: 88%; padding: 20rpx 28rpx; background: #f0f0f4; border-radius: 32rpx 32rpx 8rpx 32rpx; white-space: pre-wrap; }
+.assistant .message-body { width: 100%; font-size: 29rpx; }
+.waiting { display: flex; align-items: center; gap: 14rpx; }
+.pulse-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #8a8a94; animation: pulse 1.5s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.source-toggle, .copy-button { text-align: left; background: transparent; color: #81818a; font-size: 23rpx; padding: 14rpx 0; }
+.source-list { margin-top: 12rpx; }
+.source-card { background: #f7f7f9; padding: 20rpx; border-radius: 20rpx; margin-bottom: 12rpx; }
+.source-title { font-size: 24rpx; font-weight: 600; margin-bottom: 8rpx; }
+.composer-wrap { padding: 18rpx 24rpx; padding-bottom: calc(18rpx + env(safe-area-inset-bottom)); flex-shrink: 0; }
+.composer { background: #f6f6f8; border: 1rpx solid #eeeeef; border-radius: 46rpx; padding: 12rpx; display: flex; align-items: flex-end; gap: 10rpx; }
+.composer-input { flex: 1; width: 0; min-height: 64rpx; max-height: 240rpx; font-size: 28rpx; padding: 15rpx 4rpx; line-height: 1.6; }
+.round-button { width: 64rpx; height: 64rpx; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.add-button { background: transparent; font-size: 42rpx; color: #72727c; font-weight: 300; }
+.send-button { background: #29292e; }
+.send-icon { width: 19rpx; height: 19rpx; border-left: 3rpx solid white; border-top: 3rpx solid white; transform: rotate(45deg); position: relative; top: 4rpx; }
+.send-icon::after { content: ''; height: 25rpx; border-left: 3rpx solid white; position: absolute; left: 9rpx; top: -3rpx; transform: rotate(-45deg); }
+.stop-icon { width: 20rpx; height: 20rpx; background: white; border-radius: 4rpx; }
+.mode-indicator { display: flex; gap: 18rpx; padding: 0 24rpx 14rpx; font-size: 22rpx; color: #85858f; }
+.keyboard-space { flex-shrink: 0; }
+.chat-error { padding: 12rpx 32rpx; }
+.retry-button { margin-top: 12rpx; display: inline-block; font-size: 24rpx; }
+.bottom-anchor { height: 26rpx; }
+.history-list { max-height: 55vh; }
+.history-item { padding: 24rpx 0; border-bottom: 1rpx solid #f0f0f3; }
+.history-info { flex: 1; min-width: 0; }
+.history-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 8rpx; }
+.history-delete { font-size: 23rpx; padding: 14rpx 20rpx; color: #909098; }

@@ -27,9 +27,20 @@ def _configure_windows_cuda_dlls() -> None:
     )
     if site_packages is None:
         raise RuntimeError("未找到 NVIDIA Python 运行库，请检查 .venv311 的 GPU 依赖。")
+    # Support the CUDA 12 runtime used by Paddle GPU as well as the legacy
+    # layout used by older Torch/ONNX packages. Do not assume CUDA 13 here:
+    # Paddle's document worker deliberately pins CUDA 12.6.
     dll_dirs = (
-        site_packages / "nvidia" / "cu13" / "bin" / "x86_64",
+        site_packages / "nvidia" / "cublas" / "bin",
+        site_packages / "nvidia" / "cuda_runtime" / "bin",
+        site_packages / "nvidia" / "cuda_nvrtc" / "bin",
         site_packages / "nvidia" / "cudnn" / "bin",
+        site_packages / "nvidia" / "cufft" / "bin",
+        site_packages / "nvidia" / "curand" / "bin",
+        site_packages / "nvidia" / "cusolver" / "bin",
+        site_packages / "nvidia" / "cusparse" / "bin",
+        site_packages / "nvidia" / "nvjitlink" / "bin",
+        site_packages / "nvidia" / "cu13" / "bin" / "x86_64",
     )
 
     existing_dirs = [str(path) for path in dll_dirs if path.is_dir()]

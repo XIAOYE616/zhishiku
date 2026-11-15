@@ -1,17 +1,24 @@
 import asyncio
 
 import jieba
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from crud.knowledge_search import search_chunks_by_keyword
+from services import rag_metrics
 from services.rag import retrieve_knowledge
 from starlette.concurrency import run_in_threadpool
 from services.cache import get_rag_cache, set_rag_cache
 from services.reranker import rerank_chunks
+from services.note_search import note_candidates, scope_fingerprint, filter_live_sources
 
 
 RRF_K = 60  # RRF算法的平滑参数，K越小排名影响越大
                      # 60是业界常用值，被广泛验证效果好
+
+# 一个文档最多占几个最终名额:防止 5 条全部来自同一篇长文档
+MAX_CHUNKS_PER_DOCUMENT = 2
+# 缓存版本:切分/检索逻辑改了就要换版本,否则会读到旧结构的缓存
+SCOPE_VERSION = "rrf60-rerank-v3"
 
 STOP_WORDS = {   # 停用词集合：这些词对检索没有帮助
     "什么", "怎么", "如何", "为什么",
@@ -49,7 +56,7 @@ def merge_with_rrf(
 
     def add_results(chunks: list[dict], source: str):
         for rank, chunk in enumerate(chunks, start=1):
-            chunk_id = chunk["chunk_id"]
+            chunk_id = (chunk.get("source_type", "file"), chunk["chunk_id"])
 
             if chunk_id not in merged:
                 merged[chunk_id] = {
@@ -75,24 +82,119 @@ def merge_with_rrf(
     return results[:limit]
 
 
+async def _keyword_results(
+    db: AsyncSession,
+    user_id: int,
+    keywords: list[str],
+    limit: int
+) -> list[dict]:
+    """每个关键词各查一次。
+
+    同一个 ``AsyncSession`` 不能被并发使用,所以并发时给每个关键词开一个
+    独立会话(共用同一个引擎/连接池);拿不到引擎就退回串行。
+    """
+    if not keywords:
+        return []
+
+    bind = getattr(db, "bind", None)
+    if bind is None:
+        results: list[dict] = []
+        for keyword in keywords:
+            results.extend(
+                await search_chunks_by_keyword(db, user_id, keyword, limit)
+            )
+        return results
+
+    factory = async_sessionmaker(bind, expire_on_commit=False)
+
+    async def one(keyword: str) -> list[dict]:
+        try:
+            async with factory() as session:
+                return await search_chunks_by_keyword(
+                    session, user_id, keyword, limit
+                )
+        except Exception:  # 单路失败不影响整体检索
+            return []
+
+    lists = await asyncio.gather(*(one(keyword) for keyword in keywords))
+    return [chunk for chunks in lists for chunk in chunks]
+
+
+def diversify(
+    chunks: list[dict],
+    limit: int,
+    per_document: int = MAX_CHUNKS_PER_DOCUMENT
+) -> list[dict]:
+    """同一个文档最多占几个名额,剩下的位置再按分数补齐。"""
+    if not chunks:
+        return []
+
+    kept: list[dict] = []
+    counts: dict[int, int] = {}
+    for chunk in chunks:
+        document_id = (chunk.get("source_type", "file"), chunk.get("page_id") or chunk.get("document_id"))
+        if counts.get(document_id, 0) >= per_document:
+            continue
+        kept.append(chunk)
+        counts[document_id] = counts.get(document_id, 0) + 1
+        if len(kept) >= limit:
+            return kept
+
+    seen = {
+        (chunk.get("source_type", "file"), chunk.get("chunk_id"))
+        for chunk in kept
+    }
+    for chunk in chunks:
+        key = (chunk.get("source_type", "file"), chunk.get("chunk_id"))
+        if key in seen:
+            continue
+        kept.append(chunk)
+        if len(kept) >= limit:
+            break
+    return kept[:limit]
+
+
 async def hybrid_search(
     db: AsyncSession,
     user_id: int,
     question: str,
-    limit: int = 5
+    limit: int = 5,
+    scope=None
 ) -> list[dict]:
+    if limit <= 0 or not question.strip():
+        return []
+    include_files = scope is None or scope.type in {"files", "all"}
+    scope_key = None
+    if scope is not None:
+        fingerprint = await scope_fingerprint(db, user_id, scope)
+        scope_key = f"{SCOPE_VERSION}:{scope.model_dump_json()}:{fingerprint}"
+    # A small-limit request must not populate a truncated cache for a later,
+    # larger-limit request using the same question and scope.
+    scope_key = f"{scope_key or SCOPE_VERSION}:limit={limit}"
+
+    trace = rag_metrics.start(
+        "hybrid_search",
+        user_id=user_id,
+        question_hash=rag_metrics.question_hash(question),
+    )
+
     #redis 缓存命中，直接返回缓存结果
     cached_chunks = await get_rag_cache(
         user_id,
-        question
+        question, scope_key
     )
+    trace.mark("cache")
 
     if cached_chunks is not None:
-        print(
-            f"RAG cache hit: user_id={user_id}, "
-            f"chunk_count={len(cached_chunks)}"
-        )
-        return cached_chunks[:limit]
+        live = await filter_live_sources(db, user_id, cached_chunks, scope)
+        if len(live) == len(cached_chunks):
+            trace.done(cache="hit", chunks=len(live))
+            print(
+                f"RAG cache hit: user_id={user_id}, "
+                f"chunk_count={len(live)}"
+            )
+            return live[:limit]
+
     # 先多召回一些候选文本，再交给 Rerank 精排。
     candidate_limit = max(limit * 3, 15)
 
@@ -102,48 +204,58 @@ async def hybrid_search(
         user_id,
         question,
         limit=candidate_limit
-    )
+    ) if include_files else asyncio.sleep(0, result=[])
 
-    async def search_all_keywords() -> list[dict]:
-        keyword_chunks = []
-
-        for keyword in keywords:
-            result_list = await search_chunks_by_keyword(
-                db,
-                user_id,
-                keyword,
-                candidate_limit
-            )
-            keyword_chunks.extend(result_list)
-
-        return keyword_chunks
+    keyword_task = _keyword_results(
+        db, user_id, keywords, candidate_limit
+    ) if include_files else asyncio.sleep(0, result=[])
 
     vector_chunks, keyword_chunks = await asyncio.gather(
         vector_task,
-        search_all_keywords()
+        keyword_task
     )
+    trace.mark("recall")
 
-    # 先合并并保留 15 个候选，而不是立即截成最终 5 个。
+    if scope is not None and scope.type != "files":
+        note_vectors, note_keywords = await note_candidates(db, user_id, scope, question, keywords, candidate_limit)
+        vector_chunks.extend(note_vectors)
+        keyword_chunks.extend(note_keywords)
+
+    # 先合并并保留更多候选，而不是立即截成最终 5 个。
     candidate_chunks = merge_with_rrf(
         vector_chunks,
         keyword_chunks,
         limit=candidate_limit
     )
+    trace.mark("rrf")
 
     # Rerank 是同步 GPU 推理，放到线程池避免阻塞 FastAPI 事件循环。
+    # 多留几条,给"同文档限流"留出替换余地。
     final_chunks = await run_in_threadpool(
         rerank_chunks,
         question,
         candidate_chunks,
-        limit
+        limit * 2
     )
+    trace.mark("rerank")
+
+    final_chunks = diversify(final_chunks, limit)
+    final_chunks = await filter_live_sources(db, user_id, final_chunks, scope)
 
     await set_rag_cache(
         user_id,
         question,
-        final_chunks
+        final_chunks, scope_key
     )
 
+    trace.done(
+        cache="miss",
+        keywords=len(keywords),
+        candidates=len(candidate_chunks),
+        chunks=len(final_chunks),
+        top_score=round(float(final_chunks[0].get("rerank_score", 0.0)), 3)
+        if final_chunks else None,
+    )
     print(
         f"RAG cache miss: user_id={user_id}, "
         f"chunk_count={len(final_chunks)}"

@@ -7,17 +7,42 @@ easyocr==1.7.2
 fastapi==0.139.2
 fastembed==0.8.0
 jieba==0.42.1
-onnxruntime-gpu==1.28.0
+onnxruntime-gpu==1.19.2
 openai==2.48.0
 passlib==1.7.4
+Pillow==12.3.0
 pydantic==2.13.4
 redis==6.4.0
 pymupdf
 PyMySQL==1.2.0
 pypdf
+pdf2docx>=0.5.8,<0.6.0
+paddlepaddle-gpu==3.3.1
+# Paddle 3.3.1 GPU build targets CUDA 12.6. Keep these versions aligned;
+# installing CUDA 13 packages into the same environment breaks Windows DLL loading.
+nvidia-cuda-runtime-cu12==12.6.77
+nvidia-cudnn-cu12==9.9.0.52
+nvidia-cublas-cu12==12.6.4.1
+nvidia-cufft-cu12==11.3.0.4
+nvidia-curand-cu12==10.3.7.77
+nvidia-cusolver-cu12==11.7.1.2
+nvidia-cusparse-cu12==12.5.4.2
+nvidia-nvjitlink-cu12==12.9.86
+paddleocr[doc-parser]==3.7.0
 python-docx
 python-dotenv==1.2.2
 python-jose[cryptography]==3.5.0
 python-multipart==0.0.32
+funasr
+modelscope
+torchaudio
 SQLAlchemy==2.0.51
 uvicorn[standard]==0.51.0
+websockets==16.1.1
+av>=14,<17
+qrcode==8.2
+edge-tts==7.3.1
+webrtcvad-wheels==2.0.14.post1
+
+# 测试用:用 SQLite 跑知识库 SQL 回归(tests/test_knowledge_db_sqlite.py)
+aiosqlite==0.22.1

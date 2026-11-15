@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知识图谱 · 智识库</title>
+<style>
+  :root{--bg:#05070d;--panel:rgba(15,20,32,.86);--line:rgba(255,255,255,.09);--txt:#e8eef9;--dim:#8b98b0;--accent:#4cc9f0}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);overflow:hidden;
+    font-family:"Microsoft YaHei","PingFang SC",-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+  #stage{position:fixed;inset:0}
+  header{position:fixed;left:22px;top:18px;z-index:5}
+  header h1{margin:0;font-size:16px;font-weight:600;letter-spacing:.3px}
+  header p{margin:5px 0 0;font-size:12px;color:var(--dim)}
+  .panel{position:fixed;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:13px;
+    backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  #toolbar{right:20px;top:18px;display:flex;gap:8px;align-items:center;padding:9px 11px}
+  select,input{font:inherit;font-size:12.5px;color:var(--txt);background:rgba(255,255,255,.05);
+    border:1px solid var(--line);border-radius:8px;padding:7px 9px;outline:none;max-width:190px}
+  select:focus,input:focus{border-color:rgba(76,201,240,.6)}
+  #detail{right:20px;top:78px;width:300px;max-height:calc(100vh - 120px);overflow-y:auto;padding:14px 16px}
+  #detail .k{font-size:10.5px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase}
+  #detail .name{font-size:19px;font-weight:600;margin:4px 0 8px;word-break:break-all}
+  #detail .meta{display:flex;gap:12px;font-size:12px;color:var(--dim);margin-bottom:10px;flex-wrap:wrap}
+  #detail .meta b{color:var(--txt);font-weight:600}
+  #detail .summary{font-size:12.5px;line-height:1.7;color:#c8d2e4;margin-bottom:12px}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .src{display:block;width:100%;text-align:left;font:inherit;font-size:12px;color:var(--txt);cursor:pointer;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:6px}
+  .src:hover{border-color:rgba(76,201,240,.5);background:rgba(76,201,240,.12)}
+  .src small{display:block;color:var(--dim);margin-top:3px;font-size:11px}
+  #legend{left:20px;bottom:18px;padding:10px 12px;display:flex;gap:10px;flex-wrap:wrap;max-width:calc(100vw - 360px)}
+  .chip{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim)}
+  .dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px currentColor}
+  #hint{position:fixed;left:22px;bottom:60px;z-index:5;font-size:11.5px;color:var(--dim);line-height:1.7}
+  #status{position:fixed;inset:0;display:none;place-items:center;text-align:center;font-size:14px;color:var(--dim);z-index:9;padding:40px;line-height:1.9}
+  #status button{margin-top:14px;font:inherit;font-size:13px;padding:8px 16px;border-radius:9px;cursor:pointer;
+    color:var(--txt);background:rgba(76,201,240,.16);border:1px solid rgba(76,201,240,.5)}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<header>
+  <h1>知识图谱 · 3D</h1>
+  <p>点 = 实体 &nbsp;·&nbsp; 线 = 关系 &nbsp;·&nbsp; 颜色 = 自动分簇</p>
+</header>
+
+<div class="panel" id="toolbar">
+  <input id="search" placeholder="搜实体名…" autocomplete="off">
+  <select id="doc-filter"><option value="">全部资料</option></select>
+</div>
+
+<aside class="panel" id="detail" hidden>
+  <div class="k">实体</div>
+  <div class="name" id="d-name">—</div>
+  <div class="meta">
+    <div>类型 <b id="d-type">—</b></div>
+    <div>关系 <b id="d-degree">0</b></div>
+    <div>社群 <b id="d-comm">—</b></div>
+  </div>
+  <div class="summary" id="d-summary"></div>
+  <div class="k" style="margin-bottom:6px">出处</div>
+  <div id="d-sources"></div>
+</aside>
+
+<div class="panel" id="legend"></div>
+<div id="hint">拖动旋转 · 滚轮缩放 · 右键平移 · 点节点看细节 · 停手后自动缓慢自转</div>
+
+<div id="status"></div>
+
+<script type="module">
+import { createGraphView, fetchEntityDetail, fetchDocuments } from '/assets/graph3d.js';
+
+const $ = (selector) => document.querySelector(selector);
+const status = $('#status');
+
+function showStatus(html) {
+  status.innerHTML = html;
+  status.style.display = 'grid';
+}
+function hideStatus() {
+  status.style.display = 'none';
+  status.textContent = '';
+}
+
+const view = createGraphView($('#stage'), {
+  onSelect: async (node) => {
+    if (!node) { $('#detail').hidden = true; return; }
+    $('#d-name').textContent = node.name;
+    $('#d-type').textContent = node.type || '其他';
+    $('#d-degree').textContent = node.degree;
+    $('#d-comm').textContent = view.communityLabel(node.community) || '—';
+    $('#d-summary').textContent = node.summary || '（没有描述）';
+    $('#d-sources').innerHTML = '<small style="color:var(--dim)">加载中…</small>';
+    $('#detail').hidden = false;
+    try {
+      const detail = await fetchEntityDetail(node.id);
+      const box = $('#d-sources');
+      box.innerHTML = '';
+      if (!detail.sources.length) {
+        box.innerHTML = '<small style="color:var(--dim)">还没有关联到具体资料块</small>';
+      }
+      detail.sources.forEach((source) => {
+        const button = document.createElement('button');
+        button.className = 'src';
+        button.innerHTML = `${source.filename}<small>${[source.heading_path, source.page_no ? source.page_no + ' 页' : ''].filter(Boolean).join(' · ') || '原文片段'}</small>`;
+        button.onclick = () => window.open(`/api/knowledge/documents/${source.document_id}/file`, '_blank');
+        box.appendChild(button);
+      });
+    } catch (error) {
+      $('#d-sources').innerHTML = `<small style="color:#ff8fab">${error.message}</small>`;
+    }
+  },
+});
+
+function renderLegend() {
+  const legend = $('#legend');
+  legend.innerHTML = '';
+  const communities = view.getData().communities || [];
+  communities.slice(0, 8).forEach((community) => {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.innerHTML = `<span class="dot" style="background:${community.color};color:${community.color}"></span>${community.label} <b style="color:var(--dim);font-weight:400">${community.count}</b>`;
+    legend.appendChild(chip);
+  });
+}
+
+async function boot() {
+  if (!localStorage.getItem('zhi_mobile_token') && !localStorage.getItem('access_token')) {
+    showStatus('还没有登录。先打开 <a href="/" style="color:#4cc9f0">智识库主页</a> 登录,再回来。');
+    return;
+  }
+  hideStatus();
+  try {
+    const data = await view.load();
+    renderLegend();
+    if (!data.nodes.length) {
+      showStatus('图谱还是空的。<br>上传资料后会自动抽取实体;也可以运行 <code>scripts/reindex_knowledge.py</code> 重建。');
+    }
+  } catch (error) {
+    showStatus(`${error.message}<br><button onclick="location.reload()">重试</button>`);
+  }
+
+  try {
+    const documents = await fetchDocuments();
+    const select = $('#doc-filter');
+    documents.forEach((document) => {
+      const option = document.createElement('option');
+      option.value = String(document.id);
+      option.textContent = document.filename.slice(0, 24);
+      select.appendChild(option);
+    });
+  } catch { /* 文档列表失败不影响看图 */ }
+}
+
+$('#doc-filter').onchange = async (event) => {
+  hideStatus();
+  try {
+    const data = await view.load({ documentId: event.target.value || null });
+    renderLegend();
+    if (!data.nodes.length) showStatus('这份资料还没有抽取出实体。');
+  } catch (error) {
+    showStatus(error.message);
+  }
+};
+
+$('#search').onkeydown = (event) => {
+  if (event.key !== 'Enter') return;
+  const keyword = event.target.value.trim().toLowerCase();
+  if (!keyword) return;
+  const node = (view.getData().nodes || []).find((item) => item.name.toLowerCase().includes(keyword));
+  if (node) view.focusById(node.id);
+};
+
+window.addEventListener('resize', () => view.resize());
+window.addEventListener('beforeunload', () => view.destroy());
+boot();
+</script>
+</body>
+</html>

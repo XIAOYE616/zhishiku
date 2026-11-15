@@ -25,4 +25,7 @@ celery_app.conf.update(
     result_serializer="json",
     timezone="Asia/Shanghai",
     enable_utc=False,
+    task_routes={
+        "worker.tasks.process_pdf_to_word_task": {"queue": "document_gpu"},
+    },
 )

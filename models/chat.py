@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, JSON
 from sqlalchemy.orm import mapped_column
 from sqlalchemy.sql.sqltypes import String,Integer,DateTime,Text
 from sqlalchemy.orm import  Mapped
@@ -33,6 +33,7 @@ class Conversation(Base):
         nullable=False,
         comment="创建时间"
     )
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, nullable=False)
 
 
 class Message(Base):
@@ -59,6 +60,7 @@ class Message(Base):
         nullable=False,
         comment="完整消息内容"
     )# Text，保存完整消息内容
+    sources_json: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_at : Mapped[datetime] = mapped_column(
         DateTime,
         default=datetime.now,

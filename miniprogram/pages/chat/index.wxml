@@ -1,0 +1,33 @@
+<view class="chat-page">
+  <view class="chat-toolbar row"><button class="toolbar-button" bindtap="openHistory" disabled="{{sending}}"><view class="history-icon"></view><text>会话</text></button><text class="conversation-title">{{title}}</text><button class="new-button" bindtap="newConversation" disabled="{{sending}}" aria-label="新建会话">＋</button></view>
+  <scroll-view class="messages" scroll-y scroll-into-view="{{scrollTarget}}" scroll-with-animation="{{false}}">
+    <view class="welcome" wx:if="{{!messages.length}}"><view class="welcome-mark">知</view><view class="welcome-title">有什么想了解的？</view><view class="muted">带上你的资料，一起寻找答案。</view><button class="welcome-upload pill" bindtap="goKnowledge">添加知识库资料</button></view>
+    <view wx:for="{{messages}}" wx:key="key" class="message {{item.role}}">
+      <view class="message-body">
+        <text wx:if="{{item.role === 'user'}}" selectable>{{item.content}}</text>
+        <rich-text wx:else nodes="{{item.nodes}}" user-select />
+        <view wx:if="{{item.pending && !item.content}}" class="muted waiting"><view class="pulse-dot"></view>正在思考…</view>
+        <button wx:if="{{item.sources.length}}" class="source-toggle" data-index="{{index}}" bindtap="toggleSources">{{item.sourcesOpen ? '收起资料引用' : '查看资料引用 · ' + item.sources.length}}</button>
+        <view wx:if="{{item.sourcesOpen}}" class="source-list"><view wx:for="{{item.sources}}" wx:for-item="source" wx:key="chunk_id" class="source-card"><view class="source-title">{{source.filename}} · #{{source.chunk_id}}</view><text class="muted" selectable>{{source.excerpt}}</text></view></view>
+        <button wx:if="{{item.content && item.role === 'assistant' && !item.pending}}" class="copy-button" data-index="{{index}}" bindtap="copyMessage">复制回答</button>
+      </view>
+    </view>
+    <view class="error chat-error" wx:if="{{error}}">{{error}}<button wx:if="{{retryMessage}}" class="pill retry-button" bindtap="retry" disabled="{{sending}}">重试回答</button></view>
+    <view id="bottom-{{anchor}}" class="bottom-anchor"></view>
+  </scroll-view>
+  <view class="composer-wrap" style="{{keyboardHeight ? 'padding-bottom: 12px;' : ''}}">
+    <view class="mode-indicator" wx:if="{{deep || web}}"><text wx:if="{{deep}}">深度思考</text><text wx:if="{{web}}">联网搜索</text></view>
+    <view class="composer">
+      <button class="round-button add-button" bindtap="openTools" disabled="{{sending}}" aria-label="打开工具">＋</button>
+      <textarea class="composer-input" auto-height maxlength="6000" placeholder="向智识库提问…" value="{{draft}}" bindinput="onDraft" bindkeyboardheightchange="keyboardChange" adjust-position="{{false}}" show-confirm-bar="{{false}}" disabled="{{sending}}" />
+      <button class="round-button send-button" bindtap="{{sending ? 'stop' : 'send'}}" disabled="{{!sending && !canSend}}" aria-label="{{sending ? '停止回答' : '发送'}}"><view wx:if="{{sending}}" class="stop-icon"></view><view wx:else class="send-icon"></view></button>
+    </view>
+  </view>
+  <view class="keyboard-space" style="height:{{keyboardHeight}}px"></view>
+</view>
+<view class="overlay" wx:if="{{toolsOpen || historyOpen}}" bindtap="closeSheets">
+  <view class="sheet" catchtap="noop"><view class="sheet-handle"></view>
+    <block wx:if="{{toolsOpen}}"><view class="sheet-title">回答方式</view><button class="sheet-option {{deep ? 'active' : ''}}" bindtap="toggleDeep"><view class="row"><text>深度思考</text><text>{{deep ? '已开启' : '开启'}}</text></view><view class="muted">更深入地分析，回答需要稍长时间。</view></button><button class="sheet-option {{web ? 'active' : ''}}" bindtap="toggleWeb"><view class="row"><text>联网搜索</text><text>{{web ? '已开启' : '开启'}}</text></view><view class="muted">检索网上资料，需要后端配置搜索服务。</view></button><button class="sheet-option" bindtap="goKnowledge">添加或管理知识库资料</button></block>
+    <block wx:if="{{historyOpen}}"><view class="row"><view class="sheet-title">历史会话</view><button class="pill" bindtap="newConversation">新建</button></view><scroll-view scroll-y class="history-list"><view wx:if="{{!conversations.length}}" class="empty">还没有会话</view><view wx:for="{{conversations}}" wx:key="id" class="history-item row"><view class="history-info" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="selectConversation"><view class="history-title">{{item.title}}</view><view class="muted">{{item.dateLabel}}</view></view><button class="history-delete" data-id="{{item.id}}" bindtap="deleteConversation">删除</button></view></scroll-view></block>
+  </view>
+</view>

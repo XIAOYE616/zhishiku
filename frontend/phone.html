@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="data:," rel="icon"/>
+<title>手机控制 · 智识库</title>
+<link href="/assets/phone.css" rel="stylesheet"/>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/">← 智识库</a>
+  <div class="title"><strong>手机控制</strong><span>ADB 截图 · AI 决策 · ESP32-S3 执行</span></div>
+  <div class="chips" id="chips">
+    <span class="chip" id="chip-adb">ADB 检测中</span>
+    <span class="chip" id="chip-link">S3 未连接</span>
+    <span class="chip" id="chip-model">模型未配置</span>
+  </div>
+</header>
+
+<div class="gate" hidden id="gate">
+  <div class="gate-card">
+    <h1>需要先登录智识库</h1>
+    <p>手机控制接口使用与主站相同的账号。请先回到智识库登录，再打开本页。</p>
+    <a class="primary" href="/">去登录</a>
+  </div>
+</div>
+
+<main class="layout" id="app">
+  <section class="panel screen-panel">
+    <div class="panel-head"><span>实时画面</span><button class="ghost" id="refresh-screen" type="button">刷新截图</button></div>
+    <div class="screen-frame" id="screen-frame">
+      <img alt="手机屏幕" id="screen"/>
+      <div class="screen-empty" id="screen-empty">暂无画面<br/><small>连接手机并授权调试后点“刷新截图”</small></div>
+    </div>
+    <p class="hint">点击画面可发送一次点按；任务运行期间手动输入会被拒绝。</p>
+  </section>
+
+  <section class="panel task-panel">
+    <form id="task-form">
+      <label class="field-label" for="goal">任务目标</label>
+      <textarea id="goal" maxlength="500" placeholder="例如：打开小米笔记，新建一篇笔记，标题写“测试”，正文写 hello，然后保存" rows="3"></textarea>
+      <div class="controls">
+        <label>控制器
+          <select id="controller">
+            <option value="auto">自动（优先 HID）</option>
+            <option value="adb">ADB</option>
+            <option value="hid">ESP32-S3 HID</option>
+          </select>
+        </label>
+        <label>最多步数
+          <input id="max-actions" max="40" min="1" type="number" value="15"/>
+        </label>
+        <button class="primary" id="start" type="submit">开始任务</button>
+        <button class="ghost" disabled id="stop" type="button">停止</button>
+      </div>
+    </form>
+
+    <div class="task-state" id="task-state">还没有任务</div>
+    <div class="result" hidden id="result"></div>
+    <ol class="steps" id="steps"></ol>
+  </section>
+</main>
+
+<script src="/assets/phone.js"></script>
+</body>
+</html>

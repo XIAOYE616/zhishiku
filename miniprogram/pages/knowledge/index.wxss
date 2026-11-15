@@ -1,0 +1,16 @@
+.add-file { width: 80rpx; height: 80rpx; font-size: 46rpx; font-weight: 300; }
+.upload-panel, .document { margin-top: 24rpx; }
+.upload-panel .row { margin: 16rpx 0; }
+.empty { margin-top: 40rpx; padding: 72rpx 24rpx; }
+.empty-add { display: inline-block; margin-top: 28rpx; }
+.file-icon { width: 64rpx; height: 72rpx; border-radius: 18rpx; background: #f4f4f7; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.file-icon view { width: 28rpx; height: 36rpx; border: 2rpx solid #85858e; border-radius: 5rpx; position: relative; }
+.file-icon view::after { content: ''; position: absolute; left: 5rpx; right: 5rpx; top: 12rpx; height: 7rpx; border-top: 2rpx solid #85858e; border-bottom: 2rpx solid #85858e; }
+.document-info { flex: 1; min-width: 0; }
+.filename { overflow-wrap: anywhere; margin-bottom: 6rpx; font-size: 27rpx; }
+.delete-button { color: #909099; font-size: 23rpx; background: transparent; padding: 16rpx 0 16rpx 14rpx; }
+.task-status { margin-top: 20rpx; }
+.task-status progress { margin-top: 14rpx; }
+.upload-error { margin-top: 22rpx; }
+.upload-hint { margin-top: 32rpx; }
+.refresh-button { margin: 24rpx 0; width: 100%; }

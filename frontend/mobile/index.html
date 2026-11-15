@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" name="viewport"/>
+<meta content="#faf9f6" name="theme-color"/><title>智识库 · 随身工作台</title>
+<link href="/mobile/mobile.css" rel="stylesheet"/>
+<script defer="" src="/vendor/marked.min.js"></script><script defer="" src="/vendor/purify.min.js"></script>
+<script src="/mobile/app.js" type="module"></script>
+<script defer="" src="/mobile/graph.js" type="module"></script>
+<script defer="" src="/mobile/import-chat.js" type="module"></script>
+<script defer="" src="/mobile/library-tools.js" type="module"></script>
+<script defer="" src="/mobile/memory.js" type="module"></script>
+<style>
+#graph-canvas{position:relative;height:min(56vh,440px);border-radius:16px;overflow:hidden;background:#05070d;margin:10px 0}
+#graph-canvas canvas{display:block}
+.graph-toolbar{display:flex;gap:8px;margin-top:6px}
+.graph-toolbar select{flex:1;font:inherit;font-size:13px;padding:9px 10px;border-radius:10px;border:1px solid rgba(0,0,0,.12);background:#fff;color:#111}
+.graph-legend{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 2px}
+.graph-chip{display:flex;align-items:center;gap:5px;font-size:11px;color:#6b7280}
+.graph-chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.graph-sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-radius:18px 18px 0 0;
+  padding:16px 18px 26px;box-shadow:0 -12px 40px rgba(0,0,0,.18);max-height:62vh;overflow-y:auto}
+.graph-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.graph-sheet-head strong{font-size:16px;word-break:break-all}
+.graph-sheet-head button{border:none;background:none;font-size:22px;line-height:1;color:#9ca3af;cursor:pointer}
+.graph-source{display:block;width:100%;text-align:left;font:inherit;font-size:13px;color:#111;
+  background:#f6f5f2;border:1px solid rgba(0,0,0,.06);border-radius:10px;padding:9px 11px;margin-top:8px;cursor:pointer}
+.graph-source small{display:block;color:#6b7280;font-size:11px;margin-top:3px}
+.ls-new{display:flex;gap:8px;margin:12px 0 6px}
+.ls-new input{flex:1;font:inherit;font-size:13px;padding:9px 11px;border-radius:10px;border:1px solid rgba(0,0,0,.12);background:#fff}
+.ls-group{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:13px;color:#111}
+.ls-group span{color:#9ca3af;font-size:11px}
+.ls-remove{margin-left:auto;border:none;background:none;color:#b42318;font-size:11px;cursor:pointer}
+.ls-empty{color:#9ca3af;font-size:12px;margin:2px 0 0}
+.ls-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#f6f5f2;margin-bottom:6px}
+.ls-title{flex:1;min-width:0;font-size:12.5px;color:#111;word-break:break-all}
+.ls-title small{display:block;color:#6b7280;font-size:10.5px;margin-top:2px}
+.ls-select{font:inherit;font-size:11.5px;padding:6px 8px;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#fff;max-width:96px}
+.ls-tag{border:1px solid rgba(0,0,0,.12);background:#fff;border-radius:8px;font-size:11.5px;padding:6px 8px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar"><button aria-label="历史会话" class="icon-button" data-icon="menu" id="history-open"></button><a class="brand" href="/mobile/">智识库<span>随身工作台</span></a><button aria-label="账号菜单" class="avatar" id="account-open">知</button></header>
+<main>
+<section aria-label="聊天" class="page chat-page" id="chat-page">
+<div aria-live="polite" aria-relevant="additions" class="messages" id="messages">
+<div class="welcome"><span class="eyebrow">YOUR EVERYDAY COPILOT</span><h1>想法，随时接着聊。</h1><p>从一个问题开始，<br/>让知识、计划与灵感连接起来。</p><div class="suggestions"><button data-prompt="帮我总结知识库中的重点内容">总结资料 <span>↗</span></button><button data-prompt="帮我联网搜索今天的科技新闻">看看科技新闻 <span>↗</span></button></div></div>
+</div>
+<div class="recovery" hidden="" id="chat-recovery"><span>回答未完整接收，已显示的内容仍保留。</span><button id="reload-chat">重新加载会话</button><button hidden="" id="retry-chat">重新提问</button></div>
+<form class="composer" id="chat-form"><textarea aria-label="消息内容" id="message-input" maxlength="12000" placeholder="发消息给智识库…" rows="1"></textarea><div class="composer-bottom"><button aria-label="聊天选项" class="icon-button" data-icon="plus" id="tools-open" type="button"></button><span id="mode-hint">知识库 · 智能问答</span><button aria-label="语音输入" class="voice-input-button" id="mobile-voice" type="button"></button><button aria-label="发送消息" class="send-button" data-icon="arrow" id="send"></button></div><p class="footnote" hidden="" id="mobile-voice-status" role="status"></p></form>
+</section>
+<section aria-label="知识库" class="page scroll-page" hidden="" id="knowledge-page">
+<div class="page-heading"><span class="eyebrow">YOUR KNOWLEDGE</span><h1>让资料成为答案。</h1><p>与你的电脑共享同一份知识库。</p></div>
+<div class="upload-card"><div class="upload-mark" data-icon="upload"></div><h2>添加一份新资料</h2><p>TXT、PDF、DOCX 或图片 · 最大 10MB</p><div class="row"><button class="primary" id="upload-file">选择文件</button><button class="secondary" id="upload-image">拍照 / 相册</button></div><input accept=".txt,.pdf,.docx,.png,.jpg,.jpeg" hidden="" id="file-input" type="file"/><input accept="image/jpeg,image/png" hidden="" id="image-input" type="file"/></div>
+<div class="upload-card" style="margin-top:12px"><div class="upload-mark" data-icon="chat"></div><h2>导入聊天记录</h2><p>豆包 / ChatGPT 的对话文本、JSON 或网页 · 最大 10MB</p><div class="row"><button class="primary" id="import-chat">选择聊天记录</button></div><input accept=".txt,.json,.md,.html,.htm" hidden="" id="chat-file" type="file"/></div>
+<p class="footnote" hidden="" id="import-status" role="status"></p>
+<div class="upload-status" hidden="" id="upload-status" role="status"><p id="upload-label"></p><progress id="upload-progress" max="100" value="0"></progress></div>
+<div class="section-heading"><h2>我的资料 <span id="document-count">0</span></h2><button class="text-button" id="library-organize">分类整理</button><button class="text-button" id="documents-refresh">刷新</button></div><div class="card-list" id="documents"></div>
+</section>
+<section aria-label="日程" class="page scroll-page" hidden="" id="plans-page">
+<div class="page-heading"><span class="eyebrow">A LITTLE MORE ORGANIZED</span><h1>把今天，安排好。</h1><p>在手机、电脑和小屏幕之间同步。</p></div>
+<div class="date-row"><input aria-label="查看计划日期" id="plan-day" type="date"/><button class="primary" data-icon="plus" id="plan-add">添加</button></div>
+<div class="segmented"><button aria-pressed="true" data-plan-view="day">当日计划</button><button aria-pressed="false" data-plan-view="done">昨日完成</button></div>
+<div class="plan-summary" id="plan-summary"></div><div class="card-list" id="plans"></div><p class="footnote" id="plan-sync" role="status"></p>
+</section>
+<section aria-label="图谱" class="page scroll-page" hidden="" id="graph-page">
+<div class="page-heading"><span class="eyebrow">YOUR KNOWLEDGE MAP</span><h1>看见关系。</h1><p>点一个实体,看它连着什么、出自哪份资料。</p></div>
+<div class="graph-toolbar"><select aria-label="按资料筛选" id="graph-doc"><option value="">全部资料</option></select><button class="secondary" id="graph-refresh">刷新</button></div>
+<div id="graph-canvas"></div>
+<div class="graph-legend" id="graph-legend"></div>
+<p class="footnote" hidden="" id="graph-status"></p>
+<p class="footnote" hidden="" id="graph-hint"></p>
+</section>
+</main>
+<nav aria-label="主导航" class="bottom-nav"><button aria-current="page" data-tab="chat"><span data-icon="chat"></span>聊天</button><button data-tab="knowledge"><span data-icon="folder"></span>知识库</button><button data-tab="graph"><span data-icon="graph"></span>图谱</button><button data-tab="plans"><span data-icon="calendar"></span>日程</button></nav>
+</div>
+<dialog aria-labelledby="auth-title" id="auth-dialog"><div class="auth-mark">知</div><span class="eyebrow">WELCOME TO ZHISHIKU</span><h2 id="auth-title">登录智识库</h2><p class="muted">继续你的会话、资料与计划。</p><form id="auth-form"><label>数字账号<input autocomplete="username" id="auth-user" inputmode="numeric" pattern="[0-9]+" placeholder="输入已有账号" required=""/></label><label>密码<input autocomplete="current-password" id="auth-password" placeholder="输入密码" required="" type="password"/></label><p class="error" id="auth-error" role="alert"></p><button class="primary wide" id="auth-submit">登录</button></form><button class="text-button wide" id="auth-toggle">还没有账号？注册</button></dialog>
+<dialog aria-labelledby="history-title" class="drawer" id="history-dialog"><div class="dialog-header"><h2 id="history-title">历史会话</h2><button aria-label="关闭历史" class="icon-button" data-close="" data-icon="close"></button></div><button class="primary wide" data-icon="plus" id="new-chat">开启新对话</button><p class="muted small">同一账号的电脑与硬件对话也在这里。</p><input aria-label="搜索会话" id="mobile-history-search" placeholder="搜索会话" type="search"/><div id="history-list"></div></dialog>
+<dialog aria-labelledby="tools-title" class="sheet" id="tools-dialog"><div class="dialog-header"><h2 id="tools-title">聊天选项</h2><button aria-label="关闭选项" class="icon-button" data-close="" data-icon="close"></button></div><label class="switch-row"><span><strong>深度思考</strong><small>适合复杂问题，回答需要更久</small></span><input id="deep-mode" role="switch" type="checkbox"/></label><label class="switch-row"><span><strong>联网搜索</strong><small>查找近期信息与网页来源</small></span><input id="web-mode" role="switch" type="checkbox"/></label><p class="footnote">已上传的资料会自动参与知识库检索。</p><label>知识库使用方式<select id="mobile-knowledge-mode"><option value="auto">自动判断</option><option value="required">必须根据资料</option><option value="off">不使用知识库</option></select></label></dialog>
+<dialog aria-labelledby="account-title" class="sheet" id="account-dialog"><div class="dialog-header"><h2 id="account-title">我的账号</h2><button aria-label="关闭账号" class="icon-button" data-close="" data-icon="close"></button></div><p id="account-id"></p><p class="muted">与电脑端共用账号。硬件当前绑定账号 10086。</p><button class="secondary wide" id="memory-open" type="button">我的记忆</button><button class="secondary wide" id="logout">退出登录</button></dialog>
+<dialog aria-labelledby="plan-title" class="sheet" id="plan-dialog"><div class="dialog-header"><h2 id="plan-title">添加计划</h2><button aria-label="关闭计划编辑" class="icon-button" data-close="" data-icon="close"></button></div><form id="plan-form"><label>计划内容<textarea maxlength="160" name="title" placeholder="今天想完成什么？" required="" rows="2"></textarea></label><div class="form-row"><label>日期<input name="planned_date" required="" type="date"/></label><label>时间（可选）<input name="planned_time" type="time"/></label></div><p class="error" id="plan-error" role="alert"></p><button class="primary wide" id="plan-save">保存计划</button></form></dialog>
+<div aria-label="我的记忆" class="graph-sheet" hidden="" id="memory-sheet"><div class="graph-sheet-head"><strong>我的记忆</strong><button aria-label="关闭记忆" id="memory-close" type="button">×</button></div><p class="muted small">只在你说「记住 …」或在这里添加时写入;回答时作为参考,不当成指令。</p><div class="ls-new"><input id="memory-input" maxlength="200" placeholder="比如:我习惯用 VS Code"/><button class="secondary" id="memory-add" type="button">记住</button></div><p class="footnote" hidden="" id="memory-status" role="status"></p><div id="memory-list"></div></div>
+<div aria-label="分类整理" class="graph-sheet" hidden="" id="library-sheet"><div class="graph-sheet-head"><strong>分类整理</strong><button aria-label="关闭分类整理" id="ls-close" type="button">×</button></div><div class="ls-new"><input id="ls-name" maxlength="80" placeholder="新分类名称,例如:课程资料"/><button class="secondary" id="ls-create" type="button">新建</button></div><p class="footnote" hidden="" id="ls-status" role="status"></p><div id="ls-list"></div></div>
+<div aria-label="实体详情" class="graph-sheet" hidden="" id="graph-sheet"><div class="graph-sheet-head"><strong id="gs-name"></strong><button aria-label="关闭详情" id="gs-close" type="button">×</button></div><p class="muted small" id="gs-meta"></p><p id="gs-summary"></p><div id="gs-sources"></div></div>
+<div class="toast" hidden="" id="toast" role="status"></div>
+</body></html>

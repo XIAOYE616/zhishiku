@@ -1,7 +1,12 @@
+import logging
+
 from starlette.concurrency import run_in_threadpool
 
 from services.embedding import embed_query
 from services.vector_store import search_chunks
+
+
+logger = logging.getLogger(__name__)
 
 #用户问题
 #-> embed_query(question)
@@ -20,12 +25,20 @@ async def retrieve_knowledge(
         question
     )
 
-    chunks = await run_in_threadpool(
-        search_chunks,
-        user_id,
-        query_embedding,
-        limit
-    )
+    try:
+        chunks = await run_in_threadpool(
+            search_chunks,
+            user_id,
+            query_embedding,
+            limit
+        )
+    except Exception:
+        # Chroma 读写冲突或索引损坏时，先降级到关键词检索，避免聊天接口 500。
+        logger.exception(
+            "向量检索失败，已降级为关键词检索: user_id=%s",
+            user_id
+        )
+        return []
 
     if not chunks:
         return []

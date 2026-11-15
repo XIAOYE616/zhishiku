@@ -1,0 +1,9 @@
+<view class="page-pad knowledge-page">
+  <view class="row"><view><view class="title">你的知识库</view><view class="muted">让回答有据可循。</view></view><button class="primary add-file" bindtap="chooseUpload" disabled="{{uploading}}" aria-label="添加资料">＋</button></view>
+  <view class="upload-panel card" wx:if="{{uploading}}"><view>{{uploadName}}</view><view class="row"><text class="muted">正在上传</text><text class="muted">{{uploadProgress}}%</text></view><progress percent="{{uploadProgress}}" stroke-width="3" activeColor="#55555f" backgroundColor="#eeeeef" /></view>
+  <view class="error upload-error" wx:if="{{error}}">{{error}}</view>
+  <view class="empty card" wx:if="{{!documents.length && !loading}}">还没有资料<view class="muted">添加文档或图片，聊天时会自动检索。</view><button class="pill empty-add" bindtap="chooseUpload" disabled="{{uploading}}">添加第一份资料</button></view>
+  <view class="document card" wx:for="{{documents}}" wx:key="id"><view class="row"><view class="file-icon"><view></view></view><view class="document-info"><view class="filename">{{item.filename}}</view><view class="muted">{{item.file_type}} · {{item.chunk_count}} 个知识片段</view></view><button class="delete-button" data-id="{{item.id}}" disabled="{{uploading || item.processing}}" bindtap="deleteDocument">删除</button></view><view class="task-status" wx:if="{{item.task}}"><view class="row"><text class="{{item.task.status === 'failed' ? 'error' : 'muted'}}">{{item.task.label}}</text><text class="muted" wx:if="{{item.processing}}">{{item.task.progress}}%</text></view><progress wx:if="{{item.processing}}" percent="{{item.task.progress}}" stroke-width="3" activeColor="#55555f" backgroundColor="#eeeeef" /><view class="error" wx:if="{{item.task.error_message}}">{{item.task.error_message}}；可删除后重新上传。</view></view></view>
+  <view class="muted upload-hint">支持 TXT、PDF、DOCX 和 JPG、PNG 图片，每份不超过 10MB。文档从微信聊天文件中选择。</view>
+  <button class="pill refresh-button" bindtap="refreshManually" loading="{{loading}}">刷新资料</button>
+</view>

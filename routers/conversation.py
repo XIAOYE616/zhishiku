@@ -13,12 +13,37 @@ from crud.conversation import (
     get_conversations
 )
 from crud.message import get_messages
+from services.conversation_lock import conversation_lease
 
 
 router = APIRouter(
     prefix="/api/conversations",
     tags=["conversations"]
 )
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class ConversationRename(BaseModel):
+    title: str = Field(min_length=1,max_length=225)
+
+    @field_validator('title')
+    @classmethod
+    def clean_title(cls,value):
+        value=' '.join(value.split())
+        if not value:raise ValueError('请输入会话名称')
+        return value
+
+
+@router.patch('/{conversation_id}')
+async def rename_conversation(conversation_id:int,data:ConversationRename,current_user:User=Depends(get_current_user),db:AsyncSession=Depends(get_db)):
+    from datetime import datetime
+    conversation=await get_conversation_by_id(db,conversation_id,current_user.userid)
+    if conversation is None:raise HTTPException(404,'会话不存在或无权访问')
+    conversation.title=data.title
+    conversation.updated_at=datetime.now()
+    await db.commit()
+    return {'data':{'id':conversation.id,'title':conversation.title,'updated_at':conversation.updated_at.isoformat()}}
 
 #创建对话
 @router.post("")
@@ -43,7 +68,8 @@ async def get_conversations_api(db: AsyncSession = Depends(get_db),current_user:
             {
                 "id": conversation.id,
                 "title": conversation.title,
-                "created_at": conversation.created_at.isoformat()
+                "created_at": conversation.created_at.isoformat(),
+                "updated_at": conversation.updated_at.isoformat()
             }
         )
 
@@ -80,6 +106,7 @@ async def get_conversation_messages(conversation_id: int,current_user: User = De
                 "id": message.id,
                 "role": message.role,
                 "content": message.content,
+                "sources": message.sources_json or [],
                 "created_at": message.created_at.isoformat()
             }
         )
@@ -96,11 +123,8 @@ async def delete_conversation_api(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    deleted_conversation_id = await delete_conversation(
-        db,
-        conversation_id,
-        current_user.userid
-    )
+    async with conversation_lease(current_user.userid,conversation_id):
+        deleted_conversation_id = await delete_conversation(db,conversation_id,current_user.userid)
 
     if deleted_conversation_id is None:
         raise HTTPException(

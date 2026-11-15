@@ -8,6 +8,7 @@ from crud.user import get_user_by_userid, create_user, user_login
 
 from dependencies.auth import get_current_user
 from models.user import User
+from sqlalchemy.exc import IntegrityError
 
 
 router = APIRouter(prefix="/api/user", tags=["users"])
@@ -24,11 +25,11 @@ async def register(
   user = await get_user_by_userid(db, data.userid)
 
   if user is None:
-      new_user = await create_user(
-          db,
-          data.userid,
-          data.password
-      )
+      try:
+          new_user = await create_user(db, data.userid, data.password)
+      except IntegrityError as error:
+          await db.rollback()
+          raise HTTPException(400, "账号已注册") from error
       return {
           "message": "注册成功",
           "userid": new_user.userid

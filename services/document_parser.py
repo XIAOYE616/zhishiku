@@ -1,6 +1,5 @@
 from io import BytesIO
 
-import fitz
 from docx import Document
 from pypdf import PdfReader
 
@@ -53,6 +52,8 @@ def extract_text_from_pdf(content: bytes) -> str:
 
 
 def extract_text_from_scanned_pdf(content: bytes) -> str:
+    # TXT/DOCX and text PDFs do not depend on the native rasterizer DLL.
+    import fitz
     pdf = fitz.open(
         stream=content,   # 直接从内存 bytes 打开，不需要文件路径
         filetype="pdf"     # 明确告诉 fitz 这是 PDF 格式

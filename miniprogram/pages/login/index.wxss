@@ -1,0 +1,8 @@
+.login-page { padding-top: 80rpx; }
+.brand-mark { width: 96rpx; height: 96rpx; border-radius: 30rpx; background: #28282d; color: white; display: flex; align-items: center; justify-content: center; font-size: 44rpx; margin-bottom: 44rpx; }
+.login-form { margin-top: 52rpx; }
+.login-submit { width: 100%; margin-top: 32rpx; height: 96rpx; }
+.login-error { margin-top: 20rpx; }
+.switch-mode { background: transparent; padding: 30rpx; font-size: 26rpx; color: #70707a; }
+.tip { text-align: center; margin-top: 32rpx; }
+.server-link { background: transparent; font-size: 24rpx; color: #898991; margin-top: 20rpx; }

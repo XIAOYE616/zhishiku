@@ -22,7 +22,7 @@ async def get_conversations(db: AsyncSession,user_id: int):
     stmt =(
         select(Conversation)
         .where(Conversation.user_id == user_id)
-        .order_by(Conversation.created_at.desc())
+        .order_by(Conversation.updated_at.desc(), Conversation.id.desc())
     )
     result = await db.execute(stmt)
     return result.scalars().all()
@@ -53,6 +53,17 @@ async def delete_conversation(
 
     if conversation is None:
         return None
+
+    from models.conversation_summary import ConversationSummary
+    from models.device_terminal import TerminalState, VoiceTurn
+    from sqlalchemy import update
+    await db.execute(delete(ConversationSummary).where(ConversationSummary.conversation_id==conversation.id))
+    from sqlalchemy import inspect
+    tables=await (await db.connection()).run_sync(lambda c:inspect(c).get_table_names())
+    if VoiceTurn.__tablename__ in tables:
+        await db.execute(delete(VoiceTurn).where(VoiceTurn.conversation_id==conversation.id))
+    if TerminalState.__tablename__ in tables:
+        await db.execute(update(TerminalState).where(TerminalState.conversation_id==conversation.id).values(conversation_id=None))
 
     stmt = delete(Message).where(
         Message.conversation_id == conversation.id

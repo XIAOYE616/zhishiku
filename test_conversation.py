@@ -1,46 +1,13 @@
-import asyncio
+"""Compatibility entry for isolated regression tests.
 
-from config.database import AsyncSessionLocal, async_engine
-from crud.conversation import create_conversation, get_conversations
-from crud.message import create_message, get_messages
-
-
-async def main():
-    async with AsyncSessionLocal() as db:
-        new_conversation = await create_conversation(
-            db=db,
-            user_id=10086,
-            title="CRUD test conversation"
-        )
-
-        await create_message(
-            db=db,
-            conversation_id=new_conversation.id,
-            role="user",
-            content="What is JWT?"
-        )
-        await create_message(
-            db=db,
-            conversation_id=new_conversation.id,
-            role="assistant",
-            content="JWT is a token used to carry identity claims."
-        )
-
-        print("New conversation:", new_conversation.id, new_conversation.title)
-        print("All conversations for user 10086:")
-        conversations = await get_conversations(db=db, user_id=10086)
-        for conversation in conversations:
-            print(conversation.id, conversation.title)
-
-        print("Messages in the new conversation:")
-        messages = await get_messages(
-            db=db,
-            conversation_id=new_conversation.id
-        )
-        for message in messages:
-            print(message.role, ":", message.content)
-
-    await async_engine.dispose()
+The old example mutated production data during import. This entry has no
+import-time writes, model loads or external requests.
+"""
+import subprocess
+import sys
+from pathlib import Path
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    raise SystemExit(subprocess.call([sys.executable, "-m", "pytest", 'tests/test_chat_lifecycle.py', "-q"],
+        cwd=Path(__file__).resolve().parent))

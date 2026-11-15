@@ -1,0 +1,53 @@
+.note-view { padding-top:46px; padding-bottom:120px; }
+.note-heading,.editor-wrap,.note-alert { width:min(100%,780px); margin:0 auto; }
+.note-heading-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:15px; }
+.note-icon { width:40px; height:40px; color:#aaa08b; background:#faf8f2; border:1px solid #eee9dd; border-radius:11px; }
+.note-icon svg { width:22px; height:22px; }
+.note-toolbar-actions { display:flex; gap:4px; }
+.note-title { display:block; width:100%; padding:0; margin:8px 0 14px; border:0; outline:none !important; background:none; color:#3d3931; font-size:32px; font-weight:600; letter-spacing:-.035em; line-height:1.6; }
+.note-title::placeholder { color:#d0c8b9; }
+.note-meta { display:flex; align-items:center; justify-content:space-between; gap:16px; color:#b5aa97; font-size:10px; min-height:24px; padding-bottom:19px; border-bottom:1px solid #f2eee5; margin-bottom:24px; }
+.note-meta svg { width:12px; height:12px; }
+#note-save-status { color:#aaa08d; font-size:10px; }
+#page-breadcrumb { display:flex; align-items:center; gap:6px; color:#b2a793; font-size:11px; overflow:hidden; }
+#page-breadcrumb button { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; max-width:150px; padding:3px 0; border:0; background:none; color:#948772; font-size:11px; }
+.editor-wrap { position:relative; }
+.note-prose { min-height:340px; outline:none; color:#625b4e; font-size:14px; line-height:1.9; overflow-wrap:anywhere; padding-bottom:60px; }
+.note-prose > * { margin:9px 0; position:relative; }
+.note-prose p { min-height:1.9em; }
+.note-prose h1 { font-size:27px; color:#484035; margin-top:28px; line-height:1.6; }
+.note-prose h2 { font-size:22px; color:#484035; margin-top:24px; line-height:1.6; }
+.note-prose h3 { font-size:18px; color:#484035; margin-top:22px; line-height:1.6; }
+.note-prose p.is-editor-empty:first-child::before { content:attr(data-placeholder); float:left; color:#bcb2a0; pointer-events:none; height:0; font-size:13px; }
+.note-prose ul,.note-prose ol { padding-left:25px; }
+.note-prose li p { margin:3px 0; }
+.note-prose blockquote { border-left:3px solid #d5cbb6; padding:4px 18px; margin-left:0; color:#8c7e67; background:#fbf9f4; border-radius:0 8px 8px 0; }
+.note-prose pre { padding:18px 20px; border:1px solid #eee8dc; border-radius:12px; background:#f8f6f0; overflow:auto; font:12px/1.8 Consolas,monospace; color:#7d6b4b; white-space:pre; }
+.note-prose :not(pre)>code { background:#f4f0e6; padding:2px 4px; border-radius:4px; color:#9a7953; }
+.note-prose ul[data-type="taskList"] { padding-left:0; list-style:none; }
+.note-prose li[data-type="taskItem"] { display:flex; gap:10px; align-items:flex-start; }
+.note-prose li[data-type="taskItem"]>label { padding-top:6px; }
+.note-prose li[data-type="taskItem"]>label input { accent-color:#8c8069; }
+.note-prose li[data-type="taskItem"]>div { flex:1; min-width:0; }
+.note-prose a { color:#8d754f; text-decoration:underline; text-underline-offset:3px; }
+.note-prose .block-highlight { border-radius:6px; background:#f4efd9; outline:4px solid #f4efd9; }
+.note-alert { padding:12px 16px; margin-bottom:20px; border:1px solid #e8d9ba; border-radius:10px; background:#fffcf4; color:#9b8158; font-size:12px; line-height:1.8; }
+.note-alert div { display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; }
+.note-alert button { background:none; border:0; color:#8b7048; font-size:11px; padding:3px 0; text-decoration:underline; }
+.floating-toolbar { position:fixed; z-index:70; display:flex; gap:2px; padding:4px; border:1px solid #e9e3d7; border-radius:9px; box-shadow:0 5px 18px #00000012; background:#fff; }
+.floating-toolbar button { display:grid; place-items:center; min-width:30px; min-height:29px; padding:5px; border:0; background:none; color:#88775b; border-radius:5px; font-size:11px; }
+.floating-toolbar button:hover { background:#f5f0e6; }
+.floating-toolbar svg { width:15px; height:15px; }
+.block-handle { position:absolute; left:-29px; width:23px; height:27px; border:0; padding:0; background:transparent; border-radius:5px; color:#b9af9a; cursor:grab; font-size:23px; line-height:1; }
+.block-handle:hover { background:#f4f0e7; color:#8d7a5c; }
+.slash-menu { position:fixed; z-index:75; max-height:290px; overflow:auto; width:240px; border:1px solid #e8e1d3; border-radius:12px; padding:5px; background:#fff; box-shadow:0 10px 30px #00000015; }
+.slash-menu button { display:flex; align-items:center; gap:12px; width:100%; min-height:37px; padding:8px 11px; border:0; border-radius:7px; text-align:left; background:none; color:#7f7057; font-size:12px; }
+.slash-menu button small { margin-left:auto; color:#b7a98f; font-size:10px; }
+.slash-menu button.is-active,.slash-menu button:hover { background:#f7f2e6; }
+.revision-row { display:flex; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid #eee8dd; }
+.revision-row div { flex:1; }
+.revision-row strong { font-size:12px; font-weight:500; }
+.revision-row small { display:block; color:#b3a58e; font-size:10px; margin-top:4px; }
+.snapshot-content { max-height:50dvh; overflow:auto; white-space:pre-wrap; font-size:13px; line-height:1.9; padding:14px; background:#faf7ef; border-radius:9px; color:#837052; }
+.snapshot-notice { color:#aa9572; font-size:11px; line-height:1.8; }
+@media(max-width:700px) { .note-title { font-size:27px; } .note-view { padding:28px 26px 100px; } .note-prose { font-size:14px; } .block-handle { left:-23px; } #page-breadcrumb { max-width:160px; } #page-breadcrumb button { max-width:90px; } #note-save-status { max-width:80px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } }

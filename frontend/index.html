@@ -1,1943 +1,267 @@
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>智识库</title>
-  <style>
-    :root {
-      --ink: #17362c;
-      --muted: #6c7e75;
-      --line: #dce9e1;
-      --surface: #ffffff;
-      --canvas: #f4f8f5;
-      --yellow: #bce8cc;
-      --yellow-deep: #25775a;
-      --green: #2f8a68;
-      --soft-yellow: #e5f5eb;
-      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
-      color: var(--ink);
-      background: var(--canvas);
-    }
-
-    * { box-sizing: border-box; }
-    html, body { height: 100%; }
-    body { margin: 0; min-width: 320px; overflow: hidden; }
-    button, textarea { font: inherit; }
-    button { cursor: pointer; }
-
-    .splash-screen {
-      position: fixed;
-      z-index: 100;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      background: #f7fbf8;
-      opacity: 1;
-      visibility: visible;
-      transition: opacity .38s ease, visibility .38s ease;
-    }
-    .splash-screen.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
-    .splash-content { display: grid; justify-items: center; gap: 11px; transform: translateY(-8px); }
-    .splash-mark {
-      display: grid;
-      place-items: center;
-      width: 58px;
-      height: 58px;
-      border: 1px solid #a9d9bc;
-      border-radius: 16px;
-      background: #e4f6ea;
-      box-shadow: 0 10px 28px rgba(40, 116, 86, .11);
-      color: #277454;
-      font-size: 24px;
-      font-weight: 800;
-      animation: splash-mark-in .58s cubic-bezier(.16, 1, .3, 1) both;
-    }
-    .splash-name { color: #17362c; font-size: 18px; font-weight: 760; letter-spacing: 0; }
-    .splash-subtitle { color: #5e806f; font-size: 11px; font-weight: 700; letter-spacing: 0; }
-    .splash-progress { width: 112px; height: 3px; margin-top: 5px; overflow: hidden; border-radius: 3px; background: #dceee2; }
-    .splash-progress::after { content: ""; display: block; width: 42%; height: 100%; border-radius: inherit; background: #59a97b; animation: splash-progress 1.1s ease-in-out infinite; }
-
-    @keyframes splash-mark-in {
-      from { opacity: 0; transform: scale(.84) translateY(7px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    @keyframes splash-progress {
-      from { transform: translateX(-110%); }
-      to { transform: translateX(265%); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .splash-screen { transition: none; }
-      .splash-mark, .splash-progress::after { animation: none; }
-    }
-
-    .app {
-      height: 100dvh;
-      display: grid;
-      grid-template-columns: 264px minmax(0, 1fr) 288px;
-      background: var(--canvas);
-    }
-
-    .sidebar {
-      display: flex;
-      flex-direction: column;
-      gap: 22px;
-      padding: 22px 15px 16px;
-      background: rgba(250, 250, 252, .88);
-      border-right: 1px solid var(--line);
-      backdrop-filter: blur(18px);
-    }
-
-    .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; }
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 2px solid #fff;
-      display: grid;
-      place-items: center;
-      background: #d7f1e1;
-      color: #287456;
-      font-size: 14px;
-      font-weight: 800;
-    }
-    .brand strong { font-size: 17px; }
-    .brand span { color: var(--yellow-deep); font-size: 12px; font-weight: 700; }
-
-    .new-chat {
-      width: 100%;
-      min-height: 42px;
-      border: 1px solid #94cfaa;
-      border-radius: 8px;
-      background: var(--yellow);
-      color: #17442f;
-      font-weight: 700;
-      text-align: left;
-      padding: 0 14px;
-      box-shadow: 0 5px 12px rgba(47, 138, 104, .16);
-      transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
-    }
-    .new-chat:hover { background: #a9dfbd; box-shadow: 0 8px 18px rgba(47, 138, 104, .2); transform: translateY(-1px); }
-
-    .nav-label { padding: 0 9px; color: #8a897e; font-size: 12px; }
-    .history { display: grid; gap: 3px; }
-    .history-item {
-      width: 100%;
-      border: 0;
-      border-radius: 7px;
-      padding: 10px 11px;
-      color: #5f5f65;
-      background: transparent;
-      text-align: left;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: background .16s ease, color .16s ease;
-    }
-    .history-item:hover, .history-item.active { background: rgba(255, 255, 255, .92); color: #1d1d1f; }
-    .history-item.active { font-weight: 700; }
-
-    .sidebar-footer { margin-top: auto; display: grid; gap: 7px; }
-    .footer-link {
-      width: 100%;
-      padding: 8px 9px;
-      border: 0;
-      background: transparent;
-      color: #68685f;
-      text-align: left;
-      border-radius: 6px;
-    }
-    .footer-link:hover { background: #e7f3eb; }
-    .user-chip {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 10px 9px 2px;
-      font-size: 13px;
-    }
-    .avatar {
-      display: grid;
-      place-items: center;
-      width: 29px;
-      height: 29px;
-      border-radius: 50%;
-      background: var(--green);
-      color: white;
-      font-weight: 700;
-    }
-
-    .chat-shell { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-    .topbar {
-      min-height: 68px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 34px;
-      border-bottom: 1px solid var(--line);
-      background: rgba(255, 255, 255, .78);
-      backdrop-filter: blur(18px);
-    }
-    .topbar h1 { margin: 0; font-size: 16px; }
-    .topbar p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
-    .header-actions { display: flex; gap: 8px; }
-    .icon-button {
-      height: 33px;
-      padding: 0 11px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: rgba(255, 255, 255, .75);
-      color: #515157;
-      transition: background .16s ease, border-color .16s ease;
-    }
-    .icon-button:hover { background: #fff; border-color: #d1d1d6; }
-
-    .chat-stage {
-      width: min(100%, 900px);
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      margin: 0 auto;
-      padding: 34px 38px 0;
-      overflow: hidden;
-    }
-
-    .welcome { text-align: center; margin: auto 0 24px; animation: welcome-in .52s cubic-bezier(.16, 1, .3, 1) both; }
-    .mascot-wrap {
-      display: grid;
-      place-items: center;
-      width: 72px;
-      height: 72px;
-      margin: 0 auto 15px;
-      border-radius: 18px;
-      border: 1px solid #bfe4cd;
-      background: #e8f7ee;
-      color: #287456;
-      font-size: 25px;
-      font-weight: 800;
-      box-shadow: 0 8px 22px rgba(47, 138, 104, .12);
-    }
-    .welcome h2 { margin: 0; font-size: clamp(23px, 3vw, 32px); letter-spacing: 0; }
-    .welcome p { margin: 9px 0 0; color: var(--muted); font-size: 14px; }
-
-    .messages {
-      display: grid;
-      align-content: start;
-      gap: 16px;
-      min-height: 0;
-      flex: 1;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      padding: 6px 7px 22px 0;
-      scroll-behavior: smooth;
-    }
-    .messages::-webkit-scrollbar { width: 7px; }
-    .messages::-webkit-scrollbar-thumb { border-radius: 8px; background: #d8d5ca; }
-    .messages::-webkit-scrollbar-track { background: transparent; }
-    .message { display: flex; gap: 10px; align-items: flex-start; animation: message-in .28s cubic-bezier(.16, 1, .3, 1) both; }
-    .message.user { justify-content: flex-end; }
-    .message-avatar {
-      flex: 0 0 auto;
-      display: grid;
-      place-items: center;
-      width: 31px;
-      height: 31px;
-      border-radius: 9px;
-      background: #d8f2e3;
-      color: #236c50;
-      font-size: 13px;
-      font-weight: 800;
-    }
-    .message.user .message-avatar { order: 2; background: var(--green); color: #fff; border-radius: 50%; }
-    .bubble {
-      max-width: min(78%, 620px);
-      padding: 11px 13px;
-      border: 1px solid var(--line);
-      border-radius: 4px 13px 13px 13px;
-      background: #ffffff;
-      line-height: 1.65;
-      font-size: 14px;
-      box-shadow: 0 3px 12px rgba(37, 37, 31, .035);
-    }
-    .message.user .bubble { border: 0; border-radius: 13px 4px 13px 13px; background: #dff3e7; }
-    .message.assistant .bubble { max-width: min(88%, 780px); padding: 14px 16px; color: #243b31; }
-    .message.assistant .bubble > :first-child { margin-top: 0; }
-    .message.assistant .bubble > :last-child { margin-bottom: 0; }
-    .message.assistant .bubble h1,
-    .message.assistant .bubble h2,
-    .message.assistant .bubble h3,
-    .message.assistant .bubble h4 { margin: 22px 0 10px; color: #17362c; font-weight: 760; line-height: 1.3; letter-spacing: 0; }
-    .message.assistant .bubble h1 { font-size: 22px; }
-    .message.assistant .bubble h2 { font-size: 18px; }
-    .message.assistant .bubble h3 { font-size: 16px; }
-    .message.assistant .bubble h4 { font-size: 14px; }
-    .message.assistant .bubble p { margin: 10px 0; line-height: 1.78; }
-    .message.assistant .bubble ul,
-    .message.assistant .bubble ol { margin: 10px 0; padding-left: 23px; }
-    .message.assistant .bubble li { margin: 5px 0; padding-left: 2px; }
-    .message.assistant .bubble li > ul,
-    .message.assistant .bubble li > ol { margin: 5px 0; }
-    .message.assistant .bubble a { color: #18734e; text-decoration: underline; text-underline-offset: 3px; }
-    .message.assistant .bubble blockquote { margin: 12px 0; padding: 8px 12px; border-left: 3px solid #89cfa5; background: #f3faf5; color: #587166; }
-    .message.assistant .bubble hr { margin: 18px 0; border: 0; border-top: 1px solid #dce9e1; }
-    .message.assistant .bubble :not(pre) > code { padding: 2px 5px; border: 1px solid #d9ebe0; border-radius: 4px; background: #edf7f0; color: #1c6a49; font-family: Consolas, "Cascadia Code", monospace; font-size: .88em; }
-    .message.assistant .bubble pre { position: relative; overflow-x: auto; margin: 13px 0; padding: 15px 48px 15px 16px; border: 1px solid #253b31; border-radius: 7px; background: #17231d; color: #eaf6ee; box-shadow: inset 0 1px rgba(255, 255, 255, .04); }
-    .message.assistant .bubble pre code { display: block; font-family: Consolas, "Cascadia Code", monospace; font-size: 12px; line-height: 1.7; white-space: pre; }
-    .code-copy { position: absolute; top: 8px; right: 8px; padding: 4px 7px; border: 1px solid #50675a; border-radius: 4px; background: #253b31; color: #d8eee0; cursor: pointer; font: inherit; font-size: 11px; transition: background .16s ease, color .16s ease; }
-    .code-copy:hover { background: #35634d; color: #fff; }
-    .message.assistant .bubble .markdown-table-wrap { overflow-x: auto; margin: 13px 0; border: 1px solid #dce9e1; border-radius: 6px; }
-    .message.assistant .bubble table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .message.assistant .bubble th,
-    .message.assistant .bubble td { min-width: 100px; padding: 9px 11px; border-bottom: 1px solid #e5eee8; text-align: left; vertical-align: top; }
-    .message.assistant .bubble th { background: #f1f8f3; color: #2c6249; font-weight: 700; }
-    .message.assistant .bubble tr:last-child td { border-bottom: 0; }
-    .knowledge-sources { margin: 9px 0 0; border-top: 1px solid #e6eee9; padding-top: 8px; }
-    .knowledge-sources summary { color: #3d8060; cursor: pointer; font-size: 11px; font-weight: 700; list-style: none; }
-    .knowledge-sources summary::-webkit-details-marker { display: none; }
-    .knowledge-sources summary::before { content: "▸"; display: inline-block; margin-right: 5px; transition: transform .18s ease; }
-    .knowledge-sources[open] summary::before { transform: rotate(90deg); }
-    .knowledge-source-list { display: grid; gap: 7px; margin-top: 8px; }
-    .knowledge-source { border: 1px solid #e0eee5; border-radius: 6px; background: #f7fbf8; padding: 8px; }
-    .knowledge-source-title { color: #397558; font-size: 11px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .knowledge-source-excerpt { margin: 4px 0 0; color: #6a786f; font-size: 11px; line-height: 1.55; white-space: pre-wrap; }
-    .response-metrics {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 12px 0 -2px;
-      padding-top: 8px;
-      border-top: 1px solid #e6eee9;
-      color: #718278;
-      font-size: 11px;
-      line-height: 1.4;
-    }
-    .response-metrics span + span { padding-left: 8px; border-left: 1px solid #dfe9e3; }
-
-    .composer { flex: 0 0 auto; padding: 14px 0 18px; background: var(--canvas); }
-    .composer-box {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
-      align-items: end;
-      padding: 12px;
-      border: 1px solid #d9d7cd;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, .94);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, .07);
-      transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
-    }
-    .composer-box:focus-within { border-color: #7fc79d; box-shadow: 0 13px 30px rgba(47, 138, 104, .11); transform: translateY(-1px); }
-    textarea {
-      min-height: 44px;
-      max-height: 140px;
-      border: 0;
-      outline: 0;
-      resize: none;
-      background: transparent;
-      color: var(--ink);
-      line-height: 1.5;
-    }
-    textarea::placeholder { color: #9a998f; }
-    .send-button {
-      width: 43px;
-      height: 43px;
-      border: 0;
-      border-radius: 8px;
-      background: var(--yellow);
-      color: #17442f;
-      font-size: 19px;
-      font-weight: 800;
-    }
-    .send-button:hover { background: #a9dfbd; }
-    .send-button:disabled { cursor: wait; opacity: .72; }
-    .send-button.is-loading { position: relative; color: transparent; }
-    .send-button.is-loading::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      width: 15px;
-      height: 15px;
-      margin: auto;
-      border: 2px solid rgba(68, 51, 0, .24);
-      border-top-color: #443300;
-      border-radius: 50%;
-      animation: spinner .7s linear infinite;
-    }
-    .composer-note { margin: 8px 4px 0; color: #96958a; font-size: 11px; text-align: center; }
-
-    .tools {
-      padding: 22px 17px;
-      border-left: 1px solid var(--line);
-      background: rgba(255, 255, 255, .82);
-      backdrop-filter: blur(18px);
-    }
-    .tools h2 { margin: 2px 6px 15px; font-size: 14px; }
-    .tool-list { display: grid; gap: 8px; }
-    .tool {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 11px 10px;
-      border: 1px solid #ece9df;
-      border-radius: 7px;
-      background: #fffefa;
-      color: #505047;
-      text-align: left;
-    }
-    .tool:hover { border-color: #99d2ae; background: #fbfefc; }
-    .tool.deep-thinking.is-active { border-color: #62b784; background: #edf9f1; box-shadow: 0 5px 16px rgba(47, 138, 104, .12); }
-    .tool.deep-thinking.is-active .tool-badge { background: #bdeacb; color: #1f6e4e; }
-    .tool.web-search.is-active { border-color: #62b784; background: #edf9f1; box-shadow: 0 5px 16px rgba(47, 138, 104, .12); }
-    .tool.web-search.is-active .tool-badge { background: #bdeacb; color: #1f6e4e; }
-    .tool.graph-rag.is-active { border-color: #62b784; background: #edf9f1; box-shadow: 0 5px 16px rgba(47, 138, 104, .12); }
-    .tool.graph-rag.is-active .tool-badge { background: #bdeacb; color: #1f6e4e; }
-    .tool.knowledge-upload.is-uploading { cursor: wait; opacity: .72; }
-    .tool.knowledge-upload.is-uploading .tool-badge { animation: spinner .8s linear infinite; }
-    .tool-badge {
-      width: 26px;
-      height: 26px;
-      display: grid;
-      place-items: center;
-      border-radius: 6px;
-      background: #f4f1e6;
-      font-size: 14px;
-    }
-    .tool small { display: block; margin-top: 2px; color: #9a998f; font-size: 11px; }
-    .knowledge-preview { margin: 20px 1px 0; padding: 15px 10px 10px; border-top: 1px dashed #d8d5ca; }
-    .knowledge-preview-header { display: flex; align-items: center; justify-content: space-between; margin: 0 1px 10px; }
-    .knowledge-preview h3 { margin: 0; color: #55554c; font-size: 12px; }
-    .knowledge-count { color: #438563; font-size: 11px; }
-    .knowledge-list { display: grid; gap: 7px; max-height: 210px; overflow: auto; padding-right: 2px; }
-    .knowledge-empty { margin: 4px 2px; color: #9a998f; font-size: 11px; line-height: 1.6; }
-    .knowledge-task-panel { margin: 10px 1px 0; padding: 10px; border: 1px solid #cfe8d7; border-radius: 7px; background: #f7fcf8; }
-    .knowledge-task-panel.is-failed { border-color: #efc7c0; background: #fff8f6; }
-    .knowledge-task-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .knowledge-task-icon { flex: 0 0 auto; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; background: #dff3e7; color: #277452; font-size: 11px; font-weight: 800; }
-    .knowledge-task-panel.is-failed .knowledge-task-icon { background: #f8ded9; color: #ae4d43; }
-    .knowledge-task-copy { min-width: 0; flex: 1; }
-    .knowledge-task-title { overflow: hidden; color: #397558; font-size: 11px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
-    .knowledge-task-stage { margin-top: 3px; color: #789083; font-size: 10px; }
-    .knowledge-task-percent { flex: 0 0 auto; color: #397558; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 750; }
-    .knowledge-progress-track { height: 5px; margin-top: 9px; overflow: hidden; border-radius: 999px; background: #dceee2; }
-    .knowledge-progress-value { width: 0; height: 100%; border-radius: inherit; background: #59a97b; transition: width .35s ease; }
-    .knowledge-task-panel.is-failed .knowledge-progress-value { background: #d87568; }
-    .knowledge-task-error { margin: 7px 0 0; color: #ae4d43; font-size: 10px; line-height: 1.45; }
-    .knowledge-document { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border: 1px solid #ece9df; border-radius: 6px; background: rgba(255, 254, 250, .76); cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
-    .knowledge-document:hover { border-color: #9dceaf; background: #f5fbf7; transform: translateY(-1px); }
-    .knowledge-document:focus-visible { outline: 2px solid #77bd93; outline-offset: 2px; }
-    .knowledge-document-badge { flex: 0 0 auto; padding: 4px 5px; border-radius: 4px; background: #dff3e7; color: #246e50; font-size: 9px; font-weight: 800; }
-    .knowledge-document-copy { min-width: 0; }
-    .knowledge-document-name { overflow: hidden; color: #56564e; font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-    .knowledge-document-meta { margin-top: 3px; color: #9a998f; font-size: 10px; }
-    .status { margin: 24px 7px 0; padding-top: 18px; border-top: 1px dashed #d8d5ca; color: #8c8b81; font-size: 12px; line-height: 1.6; }
-    .status b { color: var(--green); }
-
-    .toast {
-      position: fixed;
-      right: 22px;
-      bottom: 22px;
-      transform: translateY(100px);
-      padding: 11px 14px;
-      border-radius: 6px;
-      background: #293028;
-      color: #fff;
-      font-size: 13px;
-      opacity: 0;
-      transition: .2s ease;
-    }
-    .toast.show { transform: translateY(0); opacity: 1; }
-
-    .context-menu[hidden] { display: none; }
-    .context-menu {
-      position: fixed;
-      z-index: 20;
-      min-width: 168px;
-      padding: 6px;
-      border: 1px solid rgba(0, 0, 0, .1);
-      border-radius: 8px;
-      background: rgba(255, 255, 255, .94);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, .16);
-      backdrop-filter: blur(18px);
-    }
-    .context-menu button {
-      width: 100%;
-      height: 34px;
-      padding: 0 10px;
-      border: 0;
-      border-radius: 5px;
-      background: transparent;
-      color: #b3261e;
-      text-align: left;
-    }
-    .context-menu button:hover,
-    .context-menu button:focus-visible { background: #fff0ee; outline: 0; }
-
-    .auth-modal[hidden] { display: none; }
-    .auth-modal {
-      position: fixed;
-      z-index: 10;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-      background: rgba(34, 35, 29, .36);
-    }
-    .auth-dialog {
-      width: min(100%, 360px);
-      padding: 24px;
-      border: 1px solid #e2cf8b;
-      border-radius: 8px;
-      background: #fffefa;
-      box-shadow: 0 22px 55px rgba(25, 25, 20, .24);
-    }
-    .image-modal[hidden] { display: none; }
-    .image-modal { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(34, 35, 29, .42); }
-    .image-dialog { position: relative; width: min(100%, 540px); max-height: min(760px, 92vh); overflow: auto; padding: 24px; border: 1px solid #e2cf8b; border-radius: 8px; background: #fffefa; box-shadow: 0 22px 55px rgba(25, 25, 20, .24); }
-    .image-dialog h2 { margin: 0; color: #34342e; font-size: 19px; }
-    .image-dialog p { margin: 8px 0 18px; color: #87867b; font-size: 13px; line-height: 1.6; }
-    .image-close { position: absolute; top: 13px; right: 13px; width: 30px; height: 30px; border: 0; border-radius: 5px; background: transparent; color: #77766d; font-size: 22px; line-height: 1; }
-    .image-close:hover { background: #f2efe5; }
-    .image-prompt { width: 100%; min-height: 94px; resize: vertical; padding: 11px; border: 1px solid #d5d2c7; border-radius: 6px; background: #fff; color: #3f3f38; font: inherit; line-height: 1.55; }
-    .image-prompt:focus { border-color: #62b784; outline: 3px solid rgba(98, 183, 132, .15); }
-    .image-file-label { display: grid; gap: 7px; margin-top: 12px; color: #68675e; font-size: 12px; }
-    .image-file-input { width: 100%; padding: 8px; border: 1px dashed #cdc7b5; border-radius: 6px; background: #fffdf7; color: #646359; font: inherit; }
-    .image-file-hint { color: #9a998f; font-size: 11px; }
-    .image-generate { width: 100%; height: 42px; margin-top: 12px; border: 0; border-radius: 6px; background: var(--yellow); color: #443300; font: inherit; font-weight: 700; }
-    .image-generate:disabled { cursor: wait; opacity: .7; }
-    .image-status { min-height: 20px; margin: 11px 0 0; color: #87867b; font-size: 12px; }
-    .image-result { display: grid; gap: 10px; margin-top: 14px; }
-    .image-result[hidden] { display: none; }
-    .image-result img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid #e4e0d2; border-radius: 7px; background: #f4f1e6; }
-    .image-result a { color: #766016; font-size: 12px; text-align: center; }
-    .auth-dialog h2 { margin: 0; font-size: 20px; }
-    .auth-dialog p { margin: 8px 0 18px; color: var(--muted); font-size: 13px; }
-    .auth-dialog form { display: grid; gap: 12px; }
-    .auth-dialog label { display: grid; gap: 6px; color: #55554c; font-size: 13px; }
-    .auth-dialog input { height: 40px; padding: 8px 10px; border: 1px solid #d5d2c7; border-radius: 5px; font: inherit; }
-    .auth-dialog button { height: 40px; border: 0; border-radius: 5px; background: var(--yellow); color: #443300; font-weight: 700; }
-    .auth-dialog .auth-toggle { height: auto; padding: 4px 0; background: transparent; color: #725613; font-weight: 600; text-decoration: underline; }
-    .auth-error { min-height: 18px; margin: 0; color: #a73232 !important; }
-
-    .thinking-dots { display: inline-flex; align-items: center; gap: 4px; min-width: 45px; height: 17px; }
-    .thinking-dots span { width: 6px; height: 6px; border-radius: 50%; background: #53a978; animation: thinking-bounce 1.1s ease-in-out infinite; }
-    .thinking-dots span:nth-child(2) { animation-delay: .14s; }
-    .thinking-dots span:nth-child(3) { animation-delay: .28s; }
-
-    @keyframes message-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes welcome-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes spinner { to { transform: rotate(360deg); } }
-    @keyframes thinking-bounce { 0%, 80%, 100% { transform: translateY(0); opacity: .45; } 40% { transform: translateY(-5px); opacity: 1; } }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
-    }
-
-    @media (max-width: 1050px) {
-      .app { grid-template-columns: 226px minmax(0, 1fr); }
-      .tools { display: none; }
-    }
-    @media (max-width: 700px) {
-      .app { display: block; }
-      .sidebar { display: none; }
-      .topbar { min-height: 58px; padding: 0 17px; }
-      .topbar p { display: none; }
-      .chat-stage { padding: 22px 16px 0; }
-      .welcome { margin-top: 5px; }
-      .header-actions .feature-placeholder { display: none; }
-      .bubble { max-width: 88%; }
-      .composer { padding-bottom: 12px; }
-      .composer-box { align-items: center; }
-      textarea { min-height: 52px; font-size: 13px; }
-    }
-  </style>
-</head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="data:," rel="icon"/>
+<title>智识库</title>
+<link href="/assets/components.css" rel="stylesheet"/>
+<link href="/assets/layout.css" rel="stylesheet"/>
+<link href="/assets/editor.css" rel="stylesheet"/>
+<link href="/assets/plans.css" rel="stylesheet"/>
+<link href="/assets/chat-polish.css" rel="stylesheet"/></head>
 <body>
-  <div id="splash-screen" class="splash-screen" role="status" aria-label="正在打开智识库">
-    <div class="splash-content">
-      <div class="splash-mark" aria-hidden="true">Z</div>
-      <div class="splash-name">智识库</div>
-      <div class="splash-subtitle">Knowledge AI</div>
-      <div class="splash-progress" aria-hidden="true"></div>
-    </div>
-  </div>
-
-  <div class="app">
-    <aside class="sidebar" aria-label="聊天记录">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">Z</div>
-        <div><strong>智识库</strong><br /><span>Knowledge AI</span></div>
-      </div>
-
-      <button id="new-chat" class="new-chat" type="button">＋ 新建对话</button>
-
-      <div>
-        <div class="nav-label">最近对话</div>
-        <nav id="history-list" class="history" aria-label="历史对话"></nav>
-      </div>
-
-        <div class="sidebar-footer">
-        <button class="footer-link feature-placeholder" type="button">⌘ 工作台</button>
-        <button class="footer-link feature-placeholder" type="button">⚙ 设置</button>
-        <div class="user-chip"><span id="user-avatar" class="avatar">?</span><span id="user-name">未登录用户</span></div>
-      </div>
-    </aside>
-
-    <main class="chat-shell">
-      <header class="topbar">
-        <div><h1 id="conversation-title">新对话</h1><p>连接知识，协助学习与思考</p></div>
-        <div class="header-actions">
-          <button id="login-button" class="icon-button" type="button">登录</button>
-          <button id="logout-button" class="icon-button" type="button" hidden>退出登录</button>
-          <button class="icon-button feature-placeholder" type="button" title="分享对话">分享</button>
-          <button class="icon-button feature-placeholder" type="button" title="更多对话设置">更多</button>
-        </div>
-      </header>
-
-      <div class="chat-stage">
-        <section id="welcome" class="welcome">
-          <div class="mascot-wrap" aria-hidden="true">Z</div>
-          <h2>你好，这里是智识库</h2>
-          <p>从资料、问题和灵感开始。</p>
-        </section>
-
-        <section id="messages" class="messages" aria-live="polite"></section>
-
-        <form id="composer" class="composer">
-          <div class="composer-box">
-            <textarea id="message-input" rows="1" placeholder="输入你的问题，Enter 发送，Shift + Enter 换行"></textarea>
-            <button class="send-button" type="submit" title="发送消息" aria-label="发送消息">↑</button>
-          </div>
-          <p class="composer-note">回答由 AI 生成，请结合资料独立判断。</p>
-        </form>
-      </div>
-    </main>
-
-    <aside class="tools" aria-label="能力入口">
-      <h2>能力</h2>
-      <div class="tool-list">
-        <button id="knowledge-upload-button" class="tool knowledge-upload" type="button" title="上传知识库文件">
-          <span class="tool-badge">库</span>
-          <span>上传知识库<small id="knowledge-upload-status">支持 TXT、图片、PDF、Word 文档</small></span>
-        </button>
-        <button id="deep-thinking-button" class="tool deep-thinking" type="button" aria-pressed="false" title="切换深度思考模式"><span class="tool-badge">◌</span><span>深度思考<small id="deep-thinking-status">使用更强模型分析复杂问题</small></span></button>
-        <button id="web-search-button" class="tool web-search" type="button" aria-pressed="false" title="切换联网搜索模式"><span class="tool-badge">⌕</span><span>联网搜索<small id="web-search-status">使用互联网资料补充回答</small></span></button>
-        <button id="graph-rag-button" class="tool graph-rag" type="button" aria-pressed="false" title="切换知识图谱增强"><span class="tool-badge">◫</span><span>图谱增强<small id="graph-rag-status">按需查询知识关系</small></span></button>
-        <button class="tool feature-placeholder" type="button"><span class="tool-badge">▤</span><span>个人知识库<small>上传资料后可用</small></span></button>
-        <button id="image-creation-button" class="tool image-creation" type="button" title="使用通义万相生成图片"><span class="tool-badge">✦</span><span>图片创作<small>根据文字描述生成图片</small></span></button>
-      </div>
-      <section class="knowledge-preview" aria-labelledby="knowledge-preview-title">
-        <div class="knowledge-preview-header">
-          <h3 id="knowledge-preview-title">知识库文件</h3>
-          <span id="knowledge-count" class="knowledge-count">未登录</span>
-        </div>
-        <div id="knowledge-list" class="knowledge-list">
-          <p class="knowledge-empty">登录后会显示你上传的资料。</p>
-        </div>
-        <div id="knowledge-task-panel" class="knowledge-task-panel" hidden aria-live="polite">
-          <div class="knowledge-task-head">
-            <span id="knowledge-task-icon" class="knowledge-task-icon" aria-hidden="true">↗</span>
-            <div class="knowledge-task-copy">
-              <div id="knowledge-task-title" class="knowledge-task-title">正在处理知识库</div>
-              <div id="knowledge-task-stage" class="knowledge-task-stage">等待任务开始</div>
-            </div>
-            <span id="knowledge-task-percent" class="knowledge-task-percent">0%</span>
-          </div>
-          <div class="knowledge-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="知识库处理进度">
-            <div id="knowledge-task-progress" class="knowledge-progress-value"></div>
-          </div>
-          <p id="knowledge-task-error" class="knowledge-task-error" hidden></p>
-        </div>
-      </section>
-      <p class="status"><b>●</b> 已连接 FastAPI、JWT 与 DeepSeek<br />知识库、联网与图片能力等待后续接入。</p>
-    </aside>
-  </div>
-
-  <div id="auth-modal" class="auth-modal" hidden>
-    <section class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <h2 id="auth-title">登录智识库</h2>
-      <p>登录后可保存对话、资料与个人工作记录。</p>
-      <form id="login-form">
-        <label>用户 ID<input id="login-userid" type="number" min="1" required placeholder="例如：1001" /></label>
-        <label>密码<input id="login-password" type="password" required placeholder="输入密码" /></label>
-        <p id="auth-error" class="auth-error"></p>
-        <button type="submit">登录并开始聊天</button>
-        <button id="auth-toggle" class="auth-toggle" type="button">没有账号？去注册</button>
-      </form>
-    </section>
-  </div>
-
-  <div id="toast" class="toast" role="status"></div>
-  <input id="knowledge-file-input" type="file" accept=".txt,.png,.jpg,.jpeg,.pdf,.docx,text/plain,image/png,image/jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
-  <div id="conversation-menu" class="context-menu" role="menu" hidden>
-    <button id="delete-conversation-action" type="button" role="menuitem">删除会话</button>
-  </div>
-  <div id="message-menu" class="context-menu" role="menu" hidden>
-    <button id="delete-message-action" type="button" role="menuitem">删除此消息</button>
-  </div>
-  <div id="knowledge-document-menu" class="context-menu" role="menu" hidden>
-    <button id="delete-knowledge-document-action" type="button" role="menuitem">删除知识库文件</button>
-  </div>
-  <div id="image-modal" class="image-modal" role="presentation" hidden>
-    <section class="image-dialog" role="dialog" aria-modal="true" aria-labelledby="image-title">
-      <button id="image-close-button" class="image-close" type="button" aria-label="关闭图片创作">&times;</button>
-      <h2 id="image-title">图片创作</h2>
-      <p>描述你想生成的画面，系统会交给图像模型绘制。</p>
-      <form id="image-form">
-        <textarea id="image-prompt" class="image-prompt" maxlength="800" placeholder="例如：一间安静的绿色书房，午后光线，写实摄影风格，细节丰富" required></textarea>
-        <label class="image-file-label">
-          <span>参考图片（可选，最多三张）</span>
-          <input id="image-reference-input" class="image-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple />
-          <small id="image-reference-hint" class="image-file-hint">不上传时按文字生成；上传 1-3 张后按描述编辑图片。</small>
-        </label>
-        <button id="image-generate-button" class="image-generate" type="submit">生成图片</button>
-      </form>
-      <p id="image-status" class="image-status"></p>
-      <div id="image-result" class="image-result" hidden>
-        <img id="generated-image" alt="AI 生成的图片" />
-        <a id="image-original-link" href="#" target="_blank" rel="noopener">在新窗口查看原图</a>
-      </div>
-    </section>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
-  <script>
-    const input = document.querySelector("#message-input");
-    const splashScreen = document.querySelector("#splash-screen");
-    const messages = document.querySelector("#messages");
-    const welcome = document.querySelector("#welcome");
-    const toast = document.querySelector("#toast");
-    const conversationMenu = document.querySelector("#conversation-menu");
-    const deleteConversationAction = document.querySelector("#delete-conversation-action");
-    const messageMenu = document.querySelector("#message-menu");
-    const deleteMessageAction = document.querySelector("#delete-message-action");
-    const knowledgeDocumentMenu = document.querySelector("#knowledge-document-menu");
-    const deleteKnowledgeDocumentAction = document.querySelector("#delete-knowledge-document-action");
-    const title = document.querySelector("#conversation-title");
-    const historyList = document.querySelector("#history-list");
-    const API_BASE_URL = ["8000", "8001", "8002"].includes(window.location.port)
-      ? ""
-      : "http://127.0.0.1:8001";
-    const authModal = document.querySelector("#auth-modal");
-    const loginButton = document.querySelector("#login-button");
-    const logoutButton = document.querySelector("#logout-button");
-    const loginForm = document.querySelector("#login-form");
-    const authError = document.querySelector("#auth-error");
-    const authTitle = document.querySelector("#auth-title");
-    const authToggle = document.querySelector("#auth-toggle");
-    const userName = document.querySelector("#user-name");
-    const userAvatar = document.querySelector("#user-avatar");
-    const sendButton = document.querySelector(".send-button");
-    const knowledgeUploadButton = document.querySelector("#knowledge-upload-button");
-    const knowledgeFileInput = document.querySelector("#knowledge-file-input");
-    const knowledgeUploadStatus = document.querySelector("#knowledge-upload-status");
-    const knowledgeList = document.querySelector("#knowledge-list");
-    const knowledgeCount = document.querySelector("#knowledge-count");
-    const knowledgeTaskPanel = document.querySelector("#knowledge-task-panel");
-    const knowledgeTaskIcon = document.querySelector("#knowledge-task-icon");
-    const knowledgeTaskTitle = document.querySelector("#knowledge-task-title");
-    const knowledgeTaskStage = document.querySelector("#knowledge-task-stage");
-    const knowledgeTaskPercent = document.querySelector("#knowledge-task-percent");
-    const knowledgeTaskProgress = document.querySelector("#knowledge-task-progress");
-    const knowledgeTaskError = document.querySelector("#knowledge-task-error");
-    const knowledgeTaskProgressbar = knowledgeTaskPanel?.querySelector('[role="progressbar"]');
-    const imageCreationButton = document.querySelector("#image-creation-button");
-    const imageModal = document.querySelector("#image-modal");
-    const imageCloseButton = document.querySelector("#image-close-button");
-    const imageForm = document.querySelector("#image-form");
-    const imagePrompt = document.querySelector("#image-prompt");
-    const imageReferenceInput = document.querySelector("#image-reference-input");
-    const imageReferenceHint = document.querySelector("#image-reference-hint");
-    const imageGenerateButton = document.querySelector("#image-generate-button");
-    const imageStatus = document.querySelector("#image-status");
-    const imageResult = document.querySelector("#image-result");
-    const generatedImage = document.querySelector("#generated-image");
-    const imageOriginalLink = document.querySelector("#image-original-link");
-    const deepThinkingButton = document.querySelector("#deep-thinking-button");
-    const deepThinkingStatus = document.querySelector("#deep-thinking-status");
-    const webSearchButton = document.querySelector("#web-search-button");
-    const webSearchStatus = document.querySelector("#web-search-status");
-    const graphRagButton = document.querySelector("#graph-rag-button");
-    const graphRagStatus = document.querySelector("#graph-rag-status");
-    const legacyKnowledgeTool = [...document.querySelectorAll(".tool.feature-placeholder")]
-      .find((tool) => tool.textContent.includes("个人知识库"));
-
-    function dismissSplashScreen() {
-      if (!splashScreen) return;
-
-      splashScreen.classList.add("is-leaving");
-      window.setTimeout(() => splashScreen.remove(), 420);
-    }
-
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    window.addEventListener("load", () => {
-      window.setTimeout(
-        dismissSplashScreen,
-        prefersReducedMotion ? 0 : 680
-      );
-    }, { once: true });
-    legacyKnowledgeTool?.remove();
-
-    const capabilityStatus = document.querySelector(".status");
-    capabilityStatus.innerHTML = "<b>●</b> 已连接 FastAPI、JWT、DeepSeek 与知识库<br />上传资料后，系统会优先检索相关内容再回答。";
-    let isSending = false;
-    let currentConversationId = null;
-    let menuConversation = null;
-    let menuMessage = null;
-    let menuKnowledgeDocument = null;
-    let authMode = "login";
-    let chatMode = "normal";
-    let useWebSearch = false;
-    let useGraphRag = false;
-
-    function getToken() {
-      return localStorage.getItem("access_token");
-    }
-
-    async function readApiResponse(response) {
-      const contentType = response.headers.get("content-type") || "";
-      if (contentType.includes("application/json")) {
-        return response.json();
-      }
-
-      const text = await response.text();
-      return { detail: text || `后端服务错误 (${response.status})` };
-    }
-
-    function openLoginModal() {
-      authError.textContent = "";
-      setAuthMode("login");
-      authModal.hidden = false;
-      document.querySelector("#login-userid").focus();
-    }
-
-    function setAuthMode(mode) {
-      authMode = mode;
-      const isRegister = mode === "register";
-      authTitle.textContent = isRegister ? "注册智识库" : "登录智识库";
-      loginForm.querySelector('button[type="submit"]').textContent = isRegister
-        ? "注册并开始聊天"
-        : "登录并开始聊天";
-      authToggle.textContent = isRegister ? "已有账号？去登录" : "没有账号？去注册";
-      authError.textContent = "";
-    }
-
-    function setChatMode(mode) {
-      chatMode = mode;
-      const isDeep = mode === "deep";
-      deepThinkingButton.classList.toggle("is-active", isDeep);
-      deepThinkingButton.setAttribute("aria-pressed", String(isDeep));
-      deepThinkingStatus.textContent = isDeep
-        ? "已开启，将使用更强模型"
-        : "使用更强模型分析复杂问题";
-    }
-
-    function setWebSearch(enabled) {
-      useWebSearch = enabled;
-      webSearchButton.classList.toggle("is-active", enabled);
-      webSearchButton.setAttribute("aria-pressed", String(enabled));
-      webSearchStatus.textContent = enabled
-        ? "已开启，将先搜索互联网资料"
-        : "使用互联网资料补充回答";
-    }
-
-    function setGraphRag(enabled) {
-      useGraphRag = enabled;
-      graphRagButton.classList.toggle("is-active", enabled);
-      graphRagButton.setAttribute("aria-pressed", String(enabled));
-      graphRagStatus.textContent = enabled
-        ? "已开启，将查询知识关系"
-        : "按需查询知识关系";
-    }
-
-    function setLoggedInUser(userid) {
-      userName.textContent = `用户 ${userid}`;
-      userAvatar.textContent = String(userid).slice(-1);
-      loginButton.hidden = true;
-      logoutButton.hidden = false;
-    }
-
-    function setLoggedOutUser() {
-      userName.textContent = "未登录用户";
-      userAvatar.textContent = "?";
-      loginButton.hidden = false;
-      logoutButton.hidden = true;
-    }
-
-    function resetConversationView() {
-      currentConversationId = null;
-      messages.innerHTML = "";
-      welcome.hidden = false;
-      title.textContent = "新对话";
-      historyList.querySelectorAll(".history-item").forEach((item) => {
-        item.classList.remove("active");
-      });
-    }
-
-    function renderConversations(conversations) {
-      historyList.innerHTML = "";
-
-      conversations.forEach((conversation) => {
-        const item = document.createElement("button");
-        item.className = "history-item";
-        item.type = "button";
-        item.dataset.conversationId = String(conversation.id);
-        item.textContent = conversation.title;
-        item.title = conversation.title;
-        item.classList.toggle("active", conversation.id === currentConversationId);
-        historyList.append(item);
-      });
-    }
-
-    async function loadConversations() {
-      const token = getToken();
-      if (!token) {
-        historyList.innerHTML = "";
-        return;
-      }
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/conversations`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const data = await readApiResponse(response);
-        if (!response.ok) throw new Error(data.detail || "无法加载历史会话");
-        renderConversations(data.data);
-      } catch (error) {
-        historyList.innerHTML = "";
-        showToast(error.message || "无法加载历史会话");
-      }
-    }
-
-    async function createConversation(conversationTitle) {
-      const token = getToken();
-      const response = await fetch(`${API_BASE_URL}/api/conversations`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ title: conversationTitle })
-      });
-      const data = await readApiResponse(response);
-      if (!response.ok) throw new Error(data.detail || "创建会话失败");
-
-      currentConversationId = data.data.id;
-      title.textContent = data.data.title;
-      await loadConversations();
-      return data.data;
-    }
-
-    async function deleteConversation(conversationId) {
-      const token = getToken();
-      const response = await fetch(
-        `${API_BASE_URL}/api/conversations/${conversationId}`,
-        {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      );
-      const data = await readApiResponse(response);
-
-      if (!response.ok) {
-        throw new Error(data.detail || "删除会话失败");
-      }
-
-      if (currentConversationId === conversationId) {
-        resetConversationView();
-      }
-
-      await loadConversations();
-      return data;
-    }
-
-    async function deleteMessage(messageId) {
-      const token = getToken();
-      const response = await fetch(
-        `${API_BASE_URL}/api/messages/${messageId}`,
-        {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      );
-      const data = await readApiResponse(response);
-
-      if (!response.ok) {
-        throw new Error(data.detail || "删除消息失败");
-      }
-
-      return data;
-    }
-
-    async function deleteKnowledgeDocument(documentId) {
-      const token = getToken();
-      const response = await fetch(
-        `${API_BASE_URL}/api/knowledge/documents/${documentId}`,
-        {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      );
-      const data = await readApiResponse(response);
-
-      if (!response.ok) {
-        throw new Error(data.detail || "删除知识库文件失败");
-      }
-
-      await loadKnowledgeDocuments();
-      return data;
-    }
-
-    async function previewKnowledgeDocument(documentId, filename) {
-      const token = getToken();
-      const previewTab = window.open("about:blank", "_blank");
-
-      if (!previewTab) {
-        showToast("浏览器拦截了预览窗口");
-        return;
-      }
-
-      previewTab.document.title = filename;
-
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/api/knowledge/documents/${documentId}/file`,
-          {
-            headers: { Authorization: `Bearer ${token}` }
-          }
-        );
-
-        if (!response.ok) {
-          const data = await readApiResponse(response);
-          throw new Error(data.detail || "无法打开原文件");
-        }
-
-        const fileUrl = URL.createObjectURL(await response.blob());
-        previewTab.location.href = fileUrl;
-
-        window.setTimeout(() => URL.revokeObjectURL(fileUrl), 120000);
-      } catch (error) {
-        previewTab.close();
-        showToast(error.message || "打开原文件失败");
-      }
-    }
-
-    async function loadConversation(conversationId, conversationTitle) {
-      const token = getToken();
-      const response = await fetch(
-        `${API_BASE_URL}/api/conversations/${conversationId}/messages`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      const data = await readApiResponse(response);
-      if (!response.ok) throw new Error(data.detail || "无法加载对话消息");
-
-      currentConversationId = conversationId;
-      messages.innerHTML = "";
-      welcome.hidden = true;
-      title.textContent = conversationTitle;
-      data.data.forEach((message) => {
-        createMessage(message.content, message.role, message.id);
-      });
-      await loadConversations();
-    }
-
-    async function syncStreamMessageIds(userMessage, assistantMessage) {
-      try {
-        const token = getToken();
-        const response = await fetch(
-          `${API_BASE_URL}/api/conversations/${currentConversationId}/messages`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        const data = await readApiResponse(response);
-        if (!response.ok) return;
-
-        const latestUserMessage = data.data.filter(
-          (message) => message.role === "user"
-        ).pop();
-        const latestAssistantMessage = data.data.filter(
-          (message) => message.role === "assistant"
-        ).pop();
-
-        if (latestUserMessage) {
-          userMessage.dataset.messageId = String(latestUserMessage.id);
-        }
-        if (latestAssistantMessage) {
-          assistantMessage.dataset.messageId = String(latestAssistantMessage.id);
-        }
-      } catch {
-        // The visible reply remains usable even if its id cannot be synced yet.
-      }
-    }
-
-    async function restoreLogin() {
-      const token = getToken();
-      if (!token) {
-        setLoggedOutUser();
-        return;
-      }
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/user/me`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!response.ok) throw new Error("登录状态已失效");
-        const data = await readApiResponse(response);
-        setLoggedInUser(data.userid);
-        await loadConversations();
-        await loadKnowledgeDocuments();
-      } catch (error) {
-        localStorage.removeItem("access_token");
-        setLoggedOutUser();
-        historyList.innerHTML = "";
-        renderKnowledgeDocuments([], false);
-      }
-    }
-
-    function showToast(text) {
-      toast.textContent = text;
-      toast.classList.add("show");
-      window.setTimeout(() => toast.classList.remove("show"), 2200);
-    }
-
-    function setKnowledgeUploadState(isUploading) {
-      knowledgeUploadButton.disabled = isUploading;
-      knowledgeUploadButton.classList.toggle("is-uploading", isUploading);
-      knowledgeUploadStatus.textContent = isUploading
-        ? "后台处理中..."
-        : "支持 TXT、图片、PDF、Word 文档";
-    }
-
-    const knowledgeTaskStageLabels = {
-      queued: "等待任务开始",
-      parsing: "正在解析文件",
-      embedding: "正在生成向量",
-      graph: "正在构建知识图谱",
-      completed: "处理完成",
-      failed: "处理失败"
-    };
-
-    function renderKnowledgeTask(task, filename = "知识库文件") {
-      const progress = Math.max(0, Math.min(100, Number(task.progress) || 0));
-      const isFailed = task.status === "failed";
-
-      knowledgeTaskPanel.hidden = false;
-      knowledgeTaskPanel.classList.toggle("is-failed", isFailed);
-      knowledgeTaskIcon.textContent = isFailed ? "!" : progress >= 100 ? "✓" : "↗";
-      knowledgeTaskTitle.textContent = filename;
-      knowledgeTaskStage.textContent = knowledgeTaskStageLabels[task.stage]
-        || "正在处理知识库";
-      knowledgeTaskPercent.textContent = `${progress}%`;
-      knowledgeTaskProgress.style.width = `${progress}%`;
-      knowledgeTaskProgressbar?.setAttribute("aria-valuenow", String(progress));
-      knowledgeTaskError.hidden = !isFailed;
-      knowledgeTaskError.textContent = isFailed
-        ? (task.error_message || "后台处理失败，请稍后重试")
-        : "";
-    }
-
-    async function pollKnowledgeTask(taskId, filename) {
-      const token = getToken();
-
-      for (let attempt = 0; attempt < 180; attempt += 1) {
-        const response = await fetch(
-          `${API_BASE_URL}/api/knowledge/tasks/${taskId}`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        const task = await readApiResponse(response);
-
-        if (!response.ok) {
-          throw new Error(task.detail || "无法读取知识库任务状态");
-        }
-
-        renderKnowledgeTask(task, filename);
-
-        if (task.status === "completed") return task;
-        if (task.status === "failed") {
-          throw new Error(task.error_message || "知识库后台处理失败");
-        }
-
-        await new Promise((resolve) => window.setTimeout(resolve, 1500));
-      }
-
-      throw new Error("知识库处理时间过长，请稍后刷新查看");
-    }
-
-    function renderKnowledgeDocuments(documents, isLoggedIn = true) {
-      knowledgeList.innerHTML = "";
-      knowledgeCount.textContent = isLoggedIn ? `${documents.length} 个文件` : "未登录";
-
-      if (!isLoggedIn) {
-        knowledgeList.innerHTML = '<p class="knowledge-empty">登录后会显示你上传的资料。</p>';
-        return;
-      }
-
-      if (!documents.length) {
-        knowledgeList.innerHTML = '<p class="knowledge-empty">还没有上传资料。支持 TXT、图片、PDF、Word 文档。</p>';
-        return;
-      }
-
-      documents.forEach((knowledgeDocument) => {
-        const item = document.createElement("article");
-        item.className = "knowledge-document";
-        item.dataset.documentId = String(knowledgeDocument.id);
-        item.title = knowledgeDocument.filename;
-        item.tabIndex = 0;
-        item.setAttribute("role", "button");
-        item.setAttribute("aria-label", `双击打开 ${knowledgeDocument.filename}`);
-
-        const badge = document.createElement("span");
-        badge.className = "knowledge-document-badge";
-        badge.textContent = (knowledgeDocument.file_type || "txt").toUpperCase();
-
-        const copy = document.createElement("div");
-        copy.className = "knowledge-document-copy";
-        const name = document.createElement("div");
-        name.className = "knowledge-document-name";
-        name.textContent = knowledgeDocument.filename;
-        const meta = document.createElement("div");
-        meta.className = "knowledge-document-meta";
-        const uploadedAt = new Date(knowledgeDocument.created_at);
-        const timeText = Number.isNaN(uploadedAt.getTime())
-          ? "刚刚上传"
-          : uploadedAt.toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" });
-        meta.textContent = `${knowledgeDocument.chunk_count} 个文本块 · ${timeText}`;
-
-        copy.append(name, meta);
-        item.append(badge, copy);
-        knowledgeList.append(item);
-      });
-    }
-
-    async function loadKnowledgeDocuments() {
-      const token = getToken();
-      if (!token) {
-        renderKnowledgeDocuments([], false);
-        return;
-      }
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/knowledge/documents`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const data = await readApiResponse(response);
-        if (!response.ok) throw new Error(data.detail || "无法加载知识库文件");
-        renderKnowledgeDocuments(data.data);
-      } catch {
-        knowledgeList.innerHTML = '<p class="knowledge-empty">暂时无法读取知识库文件。</p>';
-        knowledgeCount.textContent = "读取失败";
-      }
-    }
-
-    async function uploadKnowledgeFile(file) {
-      const token = getToken();
-      if (!token) {
-        showToast("请先登录，再上传知识库资料");
-        openLoginModal();
-        return;
-      }
-
-      const allowedExtensions = [
-        ".txt",
-        ".png",
-        ".jpg",
-        ".jpeg",
-        ".pdf",
-        ".docx"
-      ];
-      const isSupported = allowedExtensions.some((extension) =>
-        file.name.toLowerCase().endsWith(extension)
-      );
-
-      if (!isSupported) {
-        showToast("仅支持 TXT、图片、PDF、DOCX 文件");
-        return;
-      }
-
-      if (file.size > 10 * 1024 * 1024) {
-        showToast("文件不能超过 10MB");
-        return;
-      }
-
-      const formData = new FormData();
-      formData.append("file", file);
-      setKnowledgeUploadState(true);
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/knowledge/upload`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData
-        });
-        const data = await readApiResponse(response);
-        if (!response.ok) {
-          throw new Error(data.detail || "知识库上传失败");
-        }
-
-        renderKnowledgeTask(
-          {
-            status: data.status || "queued",
-            stage: "queued",
-            progress: 0
-          },
-          data.filename
-        );
-        showToast(`${data.filename} 已加入后台处理队列`);
-        await pollKnowledgeTask(data.task_id, data.filename);
-        await loadKnowledgeDocuments();
-        showToast(`${data.filename} 处理完成`);
-      } catch (error) {
-        showToast(error.message || "无法上传知识库文件");
-      } finally {
-        setKnowledgeUploadState(false);
-        knowledgeFileInput.value = "";
-      }
-    }
-
-    function openImageModal() {
-      if (!getToken()) {
-        showToast("请先登录，再使用图片创作");
-        openLoginModal();
-        return;
-      }
-
-      imageModal.hidden = false;
-      imagePrompt.focus();
-    }
-
-    function closeImageModal() {
-      imageModal.hidden = true;
-    }
-
-    async function generateImage(prompt, imageFiles = []) {
-      const token = getToken();
-      const endpoint = imageFiles.length ? "/api/images/edit" : "/api/images/generate";
-      const options = {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` }
-      };
-
-      if (imageFiles.length) {
-        const formData = new FormData();
-        formData.append("prompt", prompt);
-        imageFiles.forEach((imageFile) => formData.append("images", imageFile));
-        options.body = formData;
-      } else {
-        options.headers["Content-Type"] = "application/json";
-        options.body = JSON.stringify({ prompt });
-      }
-
-      const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
-      const data = await readApiResponse(response);
-
-      if (!response.ok) {
-        throw new Error(data.detail || "图片生成失败");
-      }
-
-      return data.data;
-    }
-
-    function createMessage(content, role, messageId = null) {
-      const message = document.createElement("article");
-      message.className = `message ${role}`;
-      if (messageId !== null) {
-        message.dataset.messageId = String(messageId);
-      }
-      const avatar = document.createElement("div");
-      avatar.className = "message-avatar";
-      avatar.textContent = role === "user" ? "我" : "智";
-      const bubble = document.createElement("div");
-      bubble.className = "bubble";
-      if (role === "assistant") {
-        renderAssistantMarkdown(bubble, content);
-      } else {
-        bubble.textContent = content;
-      }
-      message.append(avatar, bubble);
-      messages.append(message);
-      messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
-      return message;
-    }
-
-    function renderAssistantMarkdown(bubble, markdown) {
-      if (!window.marked || !window.DOMPurify) {
-        bubble.textContent = markdown;
-        return;
-      }
-
-      const unsafeHtml = window.marked.parse(markdown, {
-        breaks: true,
-        gfm: true
-      });
-      bubble.innerHTML = window.DOMPurify.sanitize(unsafeHtml);
-
-      bubble.querySelectorAll("table").forEach((table) => {
-        const wrapper = document.createElement("div");
-        wrapper.className = "markdown-table-wrap";
-        table.replaceWith(wrapper);
-        wrapper.append(table);
-      });
-
-      bubble.querySelectorAll("pre").forEach((pre) => {
-        const code = pre.querySelector("code");
-        if (!code) return;
-
-        const copyButton = document.createElement("button");
-        copyButton.type = "button";
-        copyButton.className = "code-copy";
-        copyButton.title = "复制代码";
-        copyButton.textContent = "复制";
-        copyButton.addEventListener("click", async () => {
-          try {
-            await navigator.clipboard.writeText(code.textContent || "");
-            copyButton.textContent = "已复制";
-          } catch (error) {
-            copyButton.textContent = "复制失败";
-          }
-          window.setTimeout(() => {
-            copyButton.textContent = "复制";
-          }, 1600);
-        });
-        pre.append(copyButton);
-      });
-    }
-
-    function decodeKnowledgeSources(encodedSources) {
-      if (!encodedSources) return [];
-
-      try {
-        const base64 = encodedSources.replace(/-/g, "+").replace(/_/g, "/");
-        const binary = atob(base64);
-        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-        return JSON.parse(new TextDecoder("utf-8").decode(bytes));
-      } catch (error) {
-        console.warn("无法读取知识库引用来源", error);
-        return [];
-      }
-    }
-
-    function appendKnowledgeSources(message, sources) {
-      if (!sources.length) return;
-
-      const bubble = message.querySelector(".bubble");
-      const details = document.createElement("details");
-      details.className = "knowledge-sources";
-
-      const summary = document.createElement("summary");
-      summary.textContent = `参考了 ${sources.length} 条知识库资料`;
-      details.append(summary);
-
-      const list = document.createElement("div");
-      list.className = "knowledge-source-list";
-      sources.forEach((source, index) => {
-        const item = document.createElement("article");
-        item.className = "knowledge-source";
-
-        const sourceTitle = document.createElement("div");
-        sourceTitle.className = "knowledge-source-title";
-        sourceTitle.textContent = `${index + 1}. ${source.filename} · 文本块 #${source.chunk_id}`;
-
-        const excerpt = document.createElement("p");
-        excerpt.className = "knowledge-source-excerpt";
-        excerpt.textContent = source.excerpt;
-
-        item.append(sourceTitle, excerpt);
-        list.append(item);
-      });
-
-      details.append(list);
-      bubble.append(details);
-    }
-
-    function formatResponseDuration(durationMs) {
-      const seconds = durationMs / 1000;
-      return seconds < 10 ? `${seconds.toFixed(1)} 秒` : `${Math.round(seconds)} 秒`;
-    }
-
-    function appendResponseMetrics(message, requestStartedAt, firstTokenAt, finishedAt) {
-      const bubble = message.querySelector(".bubble");
-      const metrics = document.createElement("footer");
-      metrics.className = "response-metrics";
-
-      const firstToken = document.createElement("span");
-      firstToken.textContent = firstTokenAt === null
-        ? "未收到有效回复"
-        : `首字 ${formatResponseDuration(firstTokenAt - requestStartedAt)}`;
-
-      const total = document.createElement("span");
-      total.textContent = `总耗时 ${formatResponseDuration(finishedAt - requestStartedAt)}`;
-
-      metrics.append(firstToken, total);
-      bubble.append(metrics);
-    }
-
-    function createThinkingMessage() {
-      const message = document.createElement("article");
-      message.className = "message assistant thinking";
-
-      const avatar = document.createElement("div");
-      avatar.className = "message-avatar";
-      avatar.textContent = "智";
-
-      const bubble = document.createElement("div");
-      bubble.className = "bubble";
-      bubble.setAttribute("aria-label", "智识库正在思考");
-
-      const dots = document.createElement("span");
-      dots.className = "thinking-dots";
-      for (let index = 0; index < 3; index += 1) {
-        dots.append(document.createElement("span"));
-      }
-
-      bubble.append(dots);
-      message.append(avatar, bubble);
-      messages.append(message);
-      messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
-      return message;
-    }
-
-    async function submitMessage(text) {
-      const content = text.trim();
-      if (!content || isSending) return;
-      const token = getToken();
-      if (!token) {
-        showToast("请先登录，再开始对话");
-        openLoginModal();
-        return;
-      }
-
-      if (currentConversationId === null) {
-        try {
-          await createConversation(content.slice(0, 18) || "新对话");
-        } catch (error) {
-          showToast(error.message || "创建会话失败");
-          return;
-        }
-      }
-
-      welcome.hidden = true;
-      const userMessage = createMessage(content, "user");
-      input.value = "";
-      input.style.height = "auto";
-      isSending = true;
-      sendButton.disabled = true;
-      sendButton.classList.add("is-loading");
-      const thinkingMessage = createThinkingMessage();
-      let assistantMessage = null;
-      const requestStartedAt = performance.now();
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            conversation_id: currentConversationId,
-            message: content,
-            mode: chatMode,
-            use_web: useWebSearch,
-            use_graph: useGraphRag
-          })
-        });
-
-        if (response.status === 401) {
-          const data = await readApiResponse(response);
-          localStorage.removeItem("access_token");
-          await restoreLogin();
-          openLoginModal();
-          showToast("登录已过期，请重新登录");
-          return;
-        }
-
-        if (!response.ok) {
-          const data = await readApiResponse(response);
-          throw new Error(data.detail || "暂时没有得到回答");
-        }
-
-        if (!response.body) {
-          throw new Error("浏览器不支持流式响应");
-        }
-
-        const knowledgeSources = decodeKnowledgeSources(
-          response.headers.get("X-Knowledge-Sources")
-        );
-        thinkingMessage.remove();
-        assistantMessage = createMessage("", "assistant");
-        const assistantBubble = assistantMessage.querySelector(".bubble");
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder("utf-8");
-        let markdownContent = "";
-        let firstTokenAt = null;
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          if (firstTokenAt === null && value && value.byteLength > 0) {
-            firstTokenAt = performance.now();
-          }
-          markdownContent += decoder.decode(value, { stream: true });
-          assistantBubble.textContent = markdownContent;
-          messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
-        }
-
-        markdownContent += decoder.decode();
-        renderAssistantMarkdown(assistantBubble, markdownContent);
-        appendKnowledgeSources(assistantMessage, knowledgeSources);
-        appendResponseMetrics(
-          assistantMessage,
-          requestStartedAt,
-          firstTokenAt,
-          performance.now()
-        );
-        await syncStreamMessageIds(userMessage, assistantMessage);
-      } catch (error) {
-        if (assistantMessage && !assistantMessage.textContent.trim()) {
-          assistantMessage.remove();
-        }
-        showToast(error.message || "无法连接后端，请稍后重试");
-      } finally {
-        thinkingMessage.remove();
-        isSending = false;
-        sendButton.disabled = false;
-        sendButton.classList.remove("is-loading");
-      }
-    }
-
-    document.querySelector("#composer").addEventListener("submit", (event) => {
-      event.preventDefault();
-      void submitMessage(input.value);
-    });
-
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        void submitMessage(input.value);
-      }
-    });
-
-    input.addEventListener("input", () => {
-      input.style.height = "auto";
-      input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
-    });
-
-    document.querySelector("#new-chat").addEventListener("click", async () => {
-      if (!getToken()) {
-        openLoginModal();
-        return;
-      }
-
-      resetConversationView();
-      try {
-        await createConversation("新对话");
-        input.focus();
-      } catch (error) {
-        showToast(error.message || "创建会话失败");
-      }
-    });
-
-    historyList.addEventListener("click", async (event) => {
-      const item = event.target.closest(".history-item");
-      if (!item) return;
-
-      try {
-        await loadConversation(
-          Number(item.dataset.conversationId),
-          item.textContent
-        );
-      } catch (error) {
-        showToast(error.message || "无法加载对话消息");
-      }
-    });
-
-    function closeConversationMenu() {
-      conversationMenu.hidden = true;
-      menuConversation = null;
-    }
-
-    function closeMessageMenu() {
-      messageMenu.hidden = true;
-      menuMessage = null;
-    }
-
-    function closeKnowledgeDocumentMenu() {
-      knowledgeDocumentMenu.hidden = true;
-      menuKnowledgeDocument = null;
-    }
-
-    historyList.addEventListener("contextmenu", (event) => {
-      const item = event.target.closest(".history-item");
-      if (!item) return;
-
-      event.preventDefault();
-      closeMessageMenu();
-      closeKnowledgeDocumentMenu();
-      menuConversation = {
-        id: Number(item.dataset.conversationId),
-        title: item.textContent
-      };
-      conversationMenu.hidden = false;
-      conversationMenu.style.left = `${Math.min(event.clientX, window.innerWidth - 184)}px`;
-      conversationMenu.style.top = `${Math.min(event.clientY, window.innerHeight - 52)}px`;
-    });
-
-    messages.addEventListener("contextmenu", (event) => {
-      const messageElement = event.target.closest(".message[data-message-id]");
-      if (!messageElement) return;
-
-      event.preventDefault();
-      closeConversationMenu();
-      closeKnowledgeDocumentMenu();
-      menuMessage = {
-        id: Number(messageElement.dataset.messageId),
-        element: messageElement
-      };
-      messageMenu.hidden = false;
-      messageMenu.style.left = `${Math.min(event.clientX, window.innerWidth - 184)}px`;
-      messageMenu.style.top = `${Math.min(event.clientY, window.innerHeight - 52)}px`;
-    });
-
-    knowledgeList.addEventListener("contextmenu", (event) => {
-      const item = event.target.closest(".knowledge-document[data-document-id]");
-      if (!item) return;
-
-      event.preventDefault();
-      closeConversationMenu();
-      closeMessageMenu();
-      menuKnowledgeDocument = {
-        id: Number(item.dataset.documentId),
-        filename: item.title
-      };
-      knowledgeDocumentMenu.hidden = false;
-      knowledgeDocumentMenu.style.left = `${Math.min(event.clientX, window.innerWidth - 184)}px`;
-      knowledgeDocumentMenu.style.top = `${Math.min(event.clientY, window.innerHeight - 52)}px`;
-    });
-
-    knowledgeList.addEventListener("dblclick", (event) => {
-      const item = event.target.closest(".knowledge-document[data-document-id]");
-      if (!item) return;
-
-      void previewKnowledgeDocument(
-        Number(item.dataset.documentId),
-        item.title
-      );
-    });
-
-    knowledgeList.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-
-      const item = event.target.closest(".knowledge-document[data-document-id]");
-      if (!item) return;
-
-      event.preventDefault();
-      void previewKnowledgeDocument(
-        Number(item.dataset.documentId),
-        item.title
-      );
-    });
-
-    deleteConversationAction.addEventListener("click", async () => {
-      if (!menuConversation) return;
-
-      const target = menuConversation;
-      closeConversationMenu();
-      if (!window.confirm(`确定删除“${target.title}”及其全部消息吗？`)) return;
-
-      deleteConversationAction.disabled = true;
-      try {
-        await deleteConversation(target.id);
-        showToast("会话已删除");
-      } catch (error) {
-        showToast(error.message || "删除会话失败");
-      } finally {
-        deleteConversationAction.disabled = false;
-      }
-    });
-
-    deleteMessageAction.addEventListener("click", async () => {
-      if (!menuMessage) return;
-
-      const target = menuMessage;
-      closeMessageMenu();
-      if (!window.confirm("确定删除这条消息吗？")) return;
-
-      deleteMessageAction.disabled = true;
-      try {
-        await deleteMessage(target.id);
-        target.element.remove();
-        showToast("消息已删除");
-      } catch (error) {
-        showToast(error.message || "删除消息失败");
-      } finally {
-        deleteMessageAction.disabled = false;
-      }
-    });
-
-    deleteKnowledgeDocumentAction.addEventListener("click", async () => {
-      if (!menuKnowledgeDocument) return;
-
-      const target = menuKnowledgeDocument;
-      closeKnowledgeDocumentMenu();
-      if (!window.confirm(`确定删除“${target.filename}”及其全部知识库内容吗？`)) return;
-
-      deleteKnowledgeDocumentAction.disabled = true;
-      try {
-        await deleteKnowledgeDocument(target.id);
-        showToast("知识库文件已删除");
-      } catch (error) {
-        showToast(error.message || "删除知识库文件失败");
-      } finally {
-        deleteKnowledgeDocumentAction.disabled = false;
-      }
-    });
-
-    document.addEventListener("click", (event) => {
-      if (!conversationMenu.contains(event.target)) closeConversationMenu();
-      if (!messageMenu.contains(event.target)) closeMessageMenu();
-      if (!knowledgeDocumentMenu.contains(event.target)) closeKnowledgeDocumentMenu();
-    });
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        closeConversationMenu();
-        closeMessageMenu();
-        closeKnowledgeDocumentMenu();
-        closeImageModal();
-      }
-    });
-
-    knowledgeUploadButton.addEventListener("click", () => {
-      if (!getToken()) {
-        showToast("请先登录，再上传知识库资料");
-        openLoginModal();
-        return;
-      }
-
-      knowledgeFileInput.click();
-    });
-
-    knowledgeFileInput.addEventListener("change", () => {
-      const [file] = knowledgeFileInput.files;
-      if (file) {
-        void uploadKnowledgeFile(file);
-      }
-    });
-
-    imageCreationButton.addEventListener("click", openImageModal);
-    imageCloseButton.addEventListener("click", closeImageModal);
-    imageModal.addEventListener("click", (event) => {
-      if (event.target === imageModal) closeImageModal();
-    });
-    imageReferenceInput.addEventListener("change", () => {
-      const files = Array.from(imageReferenceInput.files);
-      if (files.length > 3) {
-        imageReferenceInput.value = "";
-        imageReferenceHint.textContent = "一次最多选择三张图片。";
-        return;
-      }
-
-      imageReferenceHint.textContent = files.length
-        ? `已选择 ${files.length} 张：${files.map((file) => file.name).join("、")}`
-        : "不上传时按文字生成；上传 1-3 张后按描述编辑图片。";
-    });
-    imageForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const prompt = imagePrompt.value.trim();
-      if (!prompt) return;
-      const imageFiles = Array.from(imageReferenceInput.files);
-
-      imageGenerateButton.disabled = true;
-      imageStatus.textContent = imageFiles.length
-        ? `正在使用 ${imageFiles.length} 张参考图编辑，通常需要几十秒...`
-        : "正在生成图片，通常需要十几秒...";
-      imageResult.hidden = true;
-      try {
-        const result = await generateImage(prompt, imageFiles);
-        generatedImage.src = result.image_url;
-        imageOriginalLink.href = result.image_url;
-        imageResult.hidden = false;
-        imageStatus.textContent = "图片生成完成";
-      } catch (error) {
-        imageStatus.textContent = error.message || "图片生成失败";
-      } finally {
-        imageGenerateButton.disabled = false;
-      }
-    });
-
-    deepThinkingButton.addEventListener("click", () => {
-      const nextMode = chatMode === "normal" ? "deep" : "normal";
-      setChatMode(nextMode);
-      showToast(nextMode === "deep" ? "已开启深度思考" : "已切换为普通回答");
-    });
-
-    webSearchButton.addEventListener("click", () => {
-      setWebSearch(!useWebSearch);
-      showToast(useWebSearch ? "已开启联网搜索" : "已关闭联网搜索");
-    });
-
-    graphRagButton.addEventListener("click", () => {
-      setGraphRag(!useGraphRag);
-      showToast(useGraphRag ? "已开启图谱增强" : "已关闭图谱增强");
-    });
-
-    document.querySelectorAll(".feature-placeholder").forEach((button) => {
-      button.addEventListener("click", () => showToast("这个功能的位置已预留，后续接入后端即可启用"));
-    });
-
-    loginButton.addEventListener("click", openLoginModal);
-    authToggle.addEventListener("click", () => {
-      setAuthMode(authMode === "login" ? "register" : "login");
-    });
-    logoutButton.addEventListener("click", () => {
-      localStorage.removeItem("access_token");
-      setLoggedOutUser();
-      resetConversationView();
-      historyList.innerHTML = "";
-      renderKnowledgeDocuments([], false);
-      showToast("已退出登录");
-    });
-    loginForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      authError.textContent = "";
-      const userid = Number(document.querySelector("#login-userid").value);
-      const password = document.querySelector("#login-password").value;
-
-      try {
-        const endpoint = authMode === "register" ? "/api/user/register" : "/api/user/login";
-        const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userid, password })
-        });
-        const data = await readApiResponse(response);
-        if (!response.ok) throw new Error(data.detail || (authMode === "register" ? "注册失败" : "登录失败"));
-        if (authMode === "register") {
-          const loginResponse = await fetch(`${API_BASE_URL}/api/user/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ userid, password })
-          });
-          const loginData = await readApiResponse(loginResponse);
-          if (!loginResponse.ok) throw new Error(loginData.detail || "注册成功，但自动登录失败");
-          data.access_token = loginData.access_token;
-        }
-        localStorage.setItem("access_token", data.access_token);
-        authModal.hidden = true;
-        loginForm.reset();
-        await restoreLogin();
-        showToast("登录成功，现在可以开始对话了");
-      } catch (error) {
-        authError.textContent = error.message || "无法连接后端";
-      }
-    });
-
-    void restoreLogin();
-  </script>
-</body>
+<div aria-label="正在打开智识库" class="splash-screen" id="splash-screen" role="status">
+<div class="splash-content">
+<div aria-hidden="true" class="splash-mark">Z</div>
+<div class="splash-name">智识库</div>
+<div class="splash-subtitle">Knowledge AI</div>
+<div aria-hidden="true" class="splash-progress"></div>
+</div>
+</div>
+<div class="app">
+<aside aria-label="工作台导航" class="sidebar">
+<div class="brand">
+<div aria-hidden="true" class="brand-mark">Z</div>
+<div><strong>智识库</strong><br/><span>Knowledge AI</span></div>
+</div>
+<nav aria-label="主要功能" class="primary-nav">
+<button class="nav-button primary-action" id="new-chat" type="button"><span data-icon="compose"></span>新建对话<span class="nav-shortcut">＋</span></button>
+<button class="nav-button" id="workspace-search" type="button"><span data-icon="search"></span>搜索<span class="nav-shortcut">Ctrl K</span></button>
+<button class="nav-button" id="library-nav" type="button"><span data-icon="library"></span>知识库</button>
+<a class="nav-button" href="/graph.html" target="_blank" rel="noopener"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24" width="20"><circle cx="12" cy="6" r="2.2"></circle><circle cx="5" cy="18" r="2.2"></circle><circle cx="19" cy="18" r="2.2"></circle><path d="m10.6 7.8-4.2 8.4m11-8.4-4.2 8.4"></path></svg>知识图谱</a>
+<button class="nav-button" id="plans-nav" type="button"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24" width="20"><rect height="16" rx="4" width="18" x="3" y="5"></rect><path d="M7 3v4m10-4v4M3 11h18m-12 5 2 2 4-4"></path></svg>日程计划</button>
+<a class="nav-button" href="/phone.html"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24" width="20"><rect height="18" rx="3" width="11" x="6.5" y="3"></rect><path d="M10 18h3"></path></svg>手机控制</a>
+</nav>
+<div class="sidebar-content">
+<section class="pages-section"><div class="section-heading"><span>收藏</span></div><div class="page-list" id="favorite-pages"></div></section>
+<section class="pages-section"><div class="section-heading"><span>我的页面</span><button aria-label="新建页面" class="plain-icon" id="new-page" title="新建页面" type="button"><span data-icon="plus"></span></button></div><div class="page-list" id="page-tree"><p class="nav-empty">登录后创建你的第一篇笔记</p></div></section>
+<div class="history-section">
+<div class="nav-label">最近对话</div>
+<input aria-label="搜索会话" id="conversation-search" placeholder="搜索会话" type="search"/><nav aria-label="历史对话" class="history" id="history-list"></nav>
+</div>
+</div><div class="sidebar-bottom-nav"><button class="nav-button" id="local-drafts" type="button"><span data-icon="page"></span>本机草稿</button><button class="nav-button" id="archive-nav" type="button"><span data-icon="archive"></span>已归档</button><button class="nav-button" id="sidebar-tools" type="button"><span data-icon="grid"></span>工具箱</button></div><div class="sidebar-footer">
+<details class="account-menu"><summary aria-label="账号菜单" class="user-chip" role="button"><span class="avatar" id="user-avatar">?</span><span id="user-name">未登录用户</span><span class="account-chevron" data-icon="chevron"></span></summary><div class="account-popover"><button aria-label="登录" class="icon-button" id="login-button" type="button">登录</button><button aria-label="退出登录" class="icon-button" hidden="" id="logout-button" type="button">退出登录</button></div></details>
+</div>
+</aside>
+<main class="chat-shell">
+<header class="topbar">
+<div class="topbar-leading">
+<button aria-label="打开导航" class="icon-button mobile-panel-button" id="mobile-sidebar-button" title="导航" type="button"><span data-icon="menu"></span></button>
+<div class="workspace-location"><span class="workspace-kicker">个人工作台</span><h1 id="conversation-title">新对话</h1><div hidden="" id="page-breadcrumb"></div></div>
+</div>
+<div class="header-actions"><span hidden="" id="note-save-status" role="status"></span><button class="subtle-button" hidden="" id="return-chat" type="button"><span data-icon="chat"></span>返回聊天</button><details class="more-menu" id="conversation-actions"><summary aria-label="会话操作" class="plain-icon"><span data-icon="more"></span></summary><div class="menu-popover"><button aria-label="复制全部对话" class="icon-button" id="copy-conversation-button" title="复制全部对话" type="button">复制</button><button aria-label="导出 Markdown" class="icon-button" id="export-conversation-button" title="导出 Markdown" type="button">导出</button></div></details>
+<button aria-controls="workspace-panel" aria-expanded="false" aria-label="打开工作区" class="icon-button workspace-toggle" id="mobile-tools-button" title="打开工作区" type="button"><span data-icon="panel"></span><span>工具</span></button>
+</div>
+</header>
+<div class="chat-stage" id="chat-view">
+<section class="welcome" id="welcome">
+<div aria-hidden="true" class="welcome-emblem"><span data-icon="spark"></span></div><div class="welcome-eyebrow">你的知识，从这里连接</div>
+<h2>今天，想探索些什么？</h2>
+<p>聊一个问题，记下灵感，或从你的知识库寻找答案。</p>
+<div aria-label="示例问题" class="welcome-prompts">
+<button class="welcome-prompt" data-prompt="帮我总结已上传的知识库资料" type="button">总结知识库</button>
+<button class="welcome-prompt" data-prompt="今天是什么日期？" type="button">查询日期</button>
+<button class="welcome-prompt" data-prompt="帮我制定一个学习计划" type="button">制定计划</button>
+</div>
+</section>
+<section aria-live="polite" class="messages" id="messages"></section>
+<form class="composer" id="composer">
+<div class="composer-box"><button aria-expanded="false" aria-label="聊天工具" class="plain-icon composer-plus" id="composer-tools-toggle" type="button"><span data-icon="plus"></span></button>
+<textarea id="message-input" placeholder="输入你的问题，Enter 发送，Shift + Enter 换行" rows="1"></textarea>
+<button aria-label="语音输入" class="voice-input-button" id="voice-input-button" type="button"></button><button aria-label="发送消息" class="send-button" title="发送消息" type="submit"><span data-icon="arrowUp"></span></button>
+<button aria-label="停止生成" class="stream-stop-button" id="stop-generation-button" title="停止生成" type="button"><span data-icon="stop"></span></button>
+</div>
+<div class="composer-options"><div id="composer-mode-chips"></div><label class="scope-control"><span data-icon="library"></span><select aria-label="问答资料范围" id="retrieval-scope"><option value="all">全部资料</option><option value="files">仅上传文件</option></select></label><select aria-label="知识库使用方式" id="knowledge-mode"><option value="auto">知识库：自动判断</option><option value="required">必须根据资料</option><option value="off">不使用知识库</option></select></div><div class="composer-tools-menu" hidden="" id="composer-tools-menu"></div><p class="composer-note">回答由 AI 生成，请结合资料独立判断。</p>
+<p class="voice-input-status" hidden="" id="voice-input-status" role="status"></p></form>
+</div>
+<section class="content-view" hidden="" id="library-view">
+<header class="view-heading"><div><span class="eyebrow">你的个人知识空间</span><h2>知识库</h2><p>让资料和笔记，成为下一次思考的起点。</p></div><div class="view-heading-actions"><button class="subtle-button" id="library-new-page" type="button"><span data-icon="plus"></span>新建笔记</button><button class="tool knowledge-upload" id="knowledge-upload-button" title="上传知识库文件" type="button">
+<span aria-hidden="true" class="tool-badge"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"></path></svg></span>
+<span class="tool-label">上传资料<small id="knowledge-upload-status">支持 TXT、图片、PDF、Word、音频</small></span>
+</button></div></header>
+<section aria-labelledby="knowledge-preview-title" class="knowledge-preview" id="library-files">
+<div class="knowledge-preview-header">
+<h3 id="knowledge-preview-title">知识库文件</h3>
+<span class="knowledge-count" id="knowledge-count">未登录</span>
+</div>
+<div class="knowledge-filters">
+<input aria-label="搜索知识库文件名" class="knowledge-search" id="knowledge-search-input" placeholder="搜索文件名" type="search"/>
+<select aria-label="按文件类型筛选" class="knowledge-filter" id="knowledge-type-filter">
+<option value="all">全部类型</option>
+<option value="txt">TXT</option>
+<option value="pdf">PDF</option>
+<option value="docx">DOCX</option>
+<option value="image">图片</option>
+<option value="audio">音频</option>
+</select>
+</div>
+<div class="knowledge-filters">
+<select aria-label="按处理状态筛选" class="knowledge-filter" id="knowledge-status-filter">
+<option value="all">全部状态</option>
+<option value="processing">处理中</option>
+<option value="completed">已完成</option>
+<option value="failed">失败</option>
+</select>
+</div>
+<div aria-label="拖拽文件到此处上传" class="knowledge-dropzone" id="knowledge-dropzone" role="button" tabindex="0">
+<span>拖拽文件到这里上传<br/><small>或点击这里选择文件</small></span>
+</div>
+<div class="knowledge-list" id="knowledge-list">
+<p class="knowledge-empty">登录后会显示你上传的资料。</p>
+</div>
+<div aria-live="polite" class="upload-queue" id="upload-queue"></div>
+<div aria-live="polite" class="knowledge-task-panel" hidden="" id="knowledge-task-panel">
+<div class="knowledge-task-head">
+<span aria-hidden="true" class="knowledge-task-icon" id="knowledge-task-icon">↗</span>
+<div class="knowledge-task-copy">
+<div class="knowledge-task-title" id="knowledge-task-title">正在处理知识库</div>
+<div class="knowledge-task-stage" id="knowledge-task-stage">等待任务开始</div>
+</div>
+<span class="knowledge-task-percent" id="knowledge-task-percent">0%</span>
+</div>
+<div aria-label="知识库处理进度" aria-valuemax="100" aria-valuemin="0" aria-valuenow="0" class="knowledge-progress-track" role="progressbar">
+<div class="knowledge-progress-value" id="knowledge-task-progress"></div>
+</div>
+<p class="knowledge-task-error" hidden="" id="knowledge-task-error"></p>
+</div>
+<div aria-live="polite" class="pdf-to-word-panel" hidden="" id="pdf-to-word-panel">
+<div class="knowledge-task-head">
+<span aria-hidden="true" class="knowledge-task-icon" id="pdf-to-word-icon">W</span>
+<div class="knowledge-task-copy">
+<div class="knowledge-task-title" id="pdf-to-word-title">高保真转 Word</div>
+<div class="knowledge-task-stage" id="pdf-to-word-stage">等待文件</div>
+</div>
+<span class="knowledge-task-percent" id="pdf-to-word-percent">0%</span>
+</div>
+<div aria-label="高保真转 Word 进度" aria-valuemax="100" aria-valuemin="0" aria-valuenow="0" class="knowledge-progress-track" role="progressbar">
+<div class="knowledge-progress-value" id="pdf-to-word-progress"></div>
+</div>
+<p id="pdf-to-word-message"></p>
+<button class="pdf-to-word-download" hidden="" id="pdf-to-word-download" type="button">下载 Word</button>
+</div>
+</section>
+</section>
+<section class="content-view note-view" hidden="" id="note-view">
+<div class="note-heading"><div class="note-heading-row"><span class="note-icon" data-icon="page"></span><div class="note-toolbar-actions"><button aria-label="收藏页面" class="plain-icon" id="note-favorite" title="收藏页面" type="button"><span data-icon="star"></span></button><details class="more-menu" id="note-actions"><summary aria-label="页面操作" class="plain-icon"><span data-icon="more"></span></summary><div class="menu-popover"><button data-note-action="child" type="button">新建子页面</button><button data-note-action="move" type="button">移动页面</button><button data-note-action="history" type="button">版本历史</button><button data-note-action="reindex" type="button">重新建立索引</button><button data-note-action="archive" type="button">归档页面及子页面</button></div></details></div></div>
+<input aria-label="页面标题" class="note-title" id="note-title" maxlength="255" placeholder="无标题"/>
+<div class="note-meta"><span id="note-index-status"></span><button class="text-button" id="ask-note" type="button"><span data-icon="spark"></span>基于此页提问</button></div>
+</div>
+<div class="note-alert" hidden="" id="note-conflict"><span id="note-conflict-text"></span><div><button id="note-retry-save" type="button">重试保存</button><button id="note-view-server" type="button">查看服务端版本</button><button id="note-copy-draft" type="button">草稿另存为新页</button></div></div>
+<div class="editor-wrap"><div id="note-editor"></div><button aria-label="移动当前内容块" class="block-handle" draggable="true" hidden="" id="block-handle" title="拖动内容块，点击显示移动操作" type="button"><span data-icon="grip"></span></button></div>
+<div class="floating-toolbar" hidden="" id="block-move-menu"><button data-block-move="-1" type="button">上移</button><button data-block-move="1" type="button">下移</button></div>
+<div class="floating-toolbar" hidden="" id="note-selection-toolbar"><button data-format="bold" title="加粗" type="button"><b>B</b></button><button data-format="italic" title="斜体" type="button"><i>I</i></button><button data-format="strike" title="删除线" type="button"><s>S</s></button><button data-format="link" title="链接" type="button"><span data-icon="link"></span></button></div>
+<div class="slash-menu" hidden="" id="slash-menu"></div>
+</section>
+<section class="content-view" hidden="" id="archive-view"><header class="view-heading"><div><span class="eyebrow">随时找回你的内容</span><h2>已归档</h2><p>页面归档后不会参与搜索和知识库问答。</p></div></header><div id="archive-list"></div></section>
+</main>
+<aside aria-hidden="true" aria-label="工作区" class="tools" id="workspace-panel" inert="">
+<div class="workspace-header">
+<h2 id="drawer-title">工具箱</h2>
+<button aria-label="关闭工作区" class="workspace-close" id="workspace-close-button" title="关闭工作区" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+</div>
+<nav aria-label="工作区内容" class="workspace-tabs">
+<button aria-current="page" class="workspace-tab is-active" data-workspace-tab="tools" type="button">功能</button>
+
+</nav>
+<section class="reference-panel" hidden="" id="reference-panel"></section><div class="workspace-scroll">
+<section aria-label="功能" class="workspace-view" data-workspace-view="tools">
+<div class="workspace-section-label">工作工具</div>
+<div class="tool-list">
+
+<button class="tool pdf-to-word" id="pdf-to-word-button" title="将 PDF 或图片转为 Word" type="button">
+<span aria-hidden="true" class="tool-badge"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Zm0 0v6h6M8 13h8M8 17h5"></path></svg></span>
+<span class="tool-label">转为 Word<small>PDF、JPG、JPEG、PNG，50 页 / 50MB，本地处理</small></span>
+</button>
+<button class="tool image-creation" id="image-creation-button" title="根据文字描述生成图片" type="button">
+<span aria-hidden="true" class="tool-badge"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><rect height="18" rx="3" width="18" x="3" y="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path></svg></span>
+<span class="tool-label">图片创作<small>根据文字描述生成图片</small></span>
+</button>
+
+</div>
+<div class="workspace-section-label">回答方式</div>
+<div class="tool-list tool-list-modes">
+<button aria-pressed="false" class="tool deep-thinking" id="deep-thinking-button" title="切换深度思考模式" type="button">
+<span aria-hidden="true" class="tool-badge"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M9 18h6m-5 3h4M8.5 14.5a6 6 0 1 1 7 0c-1.2.9-1.5 1.9-1.5 3.5h-4c0-1.6-.3-2.6-1.5-3.5Z"></path></svg></span>
+<span class="tool-label">深度思考<small id="deep-thinking-status">使用更强模型分析复杂问题</small></span>
+<span aria-hidden="true" class="tool-state"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 12 12"><path d="m2.5 6 2.3 2.3 4.7-4.6"></path></svg></span>
+</button>
+<button aria-pressed="false" class="tool web-search" id="web-search-button" title="切换联网搜索模式" type="button">
+<span aria-hidden="true" class="tool-badge"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a18 18 0 0 1 0 18 18 18 0 0 1 0-18Z"></path></svg></span>
+<span class="tool-label">联网搜索<small id="web-search-status">使用互联网资料补充回答</small></span>
+<span aria-hidden="true" class="tool-state"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 12 12"><path d="m2.5 6 2.3 2.3 4.7-4.6"></path></svg></span>
+</button>
+<button aria-pressed="false" class="tool graph-rag" id="graph-rag-button" title="切换知识图谱增强" type="button">
+<span aria-hidden="true" class="tool-badge"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><circle cx="12" cy="5" r="3"></circle><circle cx="5" cy="18" r="3"></circle><circle cx="19" cy="18" r="3"></circle><path d="m10.5 7.6-4 7.8m7-7.8 4 7.8M8 18h8"></path></svg></span>
+<span class="tool-label">图谱增强<small id="graph-rag-status">按需查询知识关系</small></span>
+<span aria-hidden="true" class="tool-state"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 12 12"><path d="m2.5 6 2.3 2.3 4.7-4.6"></path></svg></span>
+</button>
+<button aria-pressed="false" class="tool doc-mode" id="doc-mode-button" title="切换文档写作模式" type="button">
+<span aria-hidden="true" class="tool-badge"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M15 5l4 4M10 14l-1 4 4-1L22 8l-3-3-9 9Z"></path></svg></span>
+<span class="tool-label">文档模式<small id="doc-mode-status">生成可下载的 Word 文档</small></span>
+<span aria-hidden="true" class="tool-state"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 12 12"><path d="m2.5 6 2.3 2.3 4.7-4.6"></path></svg></span>
+</button>
+</div>
+</section>
+
+</div>
+<p class="status">工具仅在你使用时开启。</p>
+</aside>
+</div>
+<dialog aria-labelledby="search-title" class="workspace-dialog search-dialog" id="search-dialog"><form class="dialog-heading" method="dialog"><h2 id="search-title">搜索工作台</h2><button aria-label="关闭搜索" class="plain-icon"><span data-icon="close"></span></button></form><div class="search-box"><span data-icon="search"></span><input aria-label="搜索关键词" autocomplete="off" id="global-search-input" placeholder="搜索页面、笔记内容和文件…" type="search"/></div><div class="search-filters"><button class="is-active" data-search-source="all" type="button">全部</button><button data-search-source="page" type="button">页面</button><button data-search-source="file" type="button">文件</button></div><div class="search-results" id="global-search-results" role="list"></div><button class="text-button" hidden="" id="search-more" type="button">加载更多</button><div class="dialog-footnote">搜索仅包含你自己的资料<span>Esc 关闭</span></div></dialog>
+<dialog aria-labelledby="note-dialog-title" class="workspace-dialog" id="note-dialog"><form class="dialog-heading" method="dialog"><h2 id="note-dialog-title">页面操作</h2><button aria-label="关闭" class="plain-icon"><span data-icon="close"></span></button></form><div class="note-dialog-body" id="note-dialog-body"></div></dialog>
+<div class="auth-modal" hidden="" id="auth-modal">
+<section aria-labelledby="auth-title" aria-modal="true" class="auth-dialog" role="dialog">
+<h2 id="auth-title">登录智识库</h2>
+<p>登录后可保存对话、资料与个人工作记录。</p>
+<form id="login-form">
+<label>用户 ID<input autocomplete="username" id="login-userid" inputmode="numeric" pattern="[0-9]+" placeholder="例如：1001" required="" type="text"/></label>
+<label>密码<input autocomplete="current-password" id="login-password" placeholder="输入密码" required="" type="password"/></label>
+<p class="auth-error" id="auth-error"></p>
+<button type="submit">登录并开始聊天</button>
+<button class="auth-toggle" id="auth-toggle" type="button">没有账号？去注册</button>
+</form>
+</section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<input accept=".txt,.png,.jpg,.jpeg,.pdf,.docx,.wav,.mp3,.m4a,.flac,.ogg,text/plain,image/png,image/jpeg,audio/wav,audio/mpeg,audio/mp4,audio/flac,audio/ogg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden="" id="knowledge-file-input" type="file"/>
+<input accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden="" id="pdf-to-word-file-input" type="file"/>
+<div class="context-menu" hidden="" id="conversation-menu" role="menu">
+<button id="delete-conversation-action" role="menuitem" type="button">删除会话</button>
+</div>
+<div class="context-menu" hidden="" id="message-menu" role="menu">
+<button id="delete-message-action" role="menuitem" type="button">删除此消息</button>
+</div>
+<div class="context-menu" hidden="" id="knowledge-document-menu" role="menu">
+<button id="delete-knowledge-document-action" role="menuitem" type="button">删除知识库文件</button>
+</div>
+<div class="image-modal" hidden="" id="image-modal" role="presentation">
+<section aria-labelledby="image-title" aria-modal="true" class="image-dialog" role="dialog">
+<button aria-label="关闭图片创作" class="image-close" id="image-close-button" type="button">×</button>
+<h2 id="image-title">图片创作</h2>
+<p>描述你想生成的画面，系统会交给图像模型绘制。</p>
+<form id="image-form">
+<textarea class="image-prompt" id="image-prompt" maxlength="800" placeholder="例如：一间安静的绿色书房，午后光线，写实摄影风格，细节丰富" required=""></textarea>
+<label class="image-file-label">
+<span>参考图片（可选，最多三张）</span>
+<input accept="image/jpeg,image/png,image/webp" class="image-file-input" id="image-reference-input" multiple="" type="file"/>
+<small class="image-file-hint" id="image-reference-hint">不上传时按文字生成；上传 1-3 张后按描述编辑图片。</small>
+</label>
+<button class="image-generate" id="image-generate-button" type="submit">生成图片</button>
+</form>
+<p class="image-status" id="image-status"></p>
+<div class="image-result" hidden="" id="image-result">
+<img alt="AI 生成的图片" id="generated-image"/>
+<a href="#" id="image-original-link" rel="noopener" target="_blank">在新窗口查看原图</a>
+</div>
+</section>
+</div>
+
+<script src="/vendor/marked.min.js"></script>
+<script src="/vendor/purify.min.js"></script>
+<script src="/assets/chat.js"></script>
+<script src="/assets/workspace.js" type="module"></script>
+<script src="/assets/plans.js" type="module"></script>
+<script src="/assets/chat-enhancements.js" type="module"></script></body>
 </html>

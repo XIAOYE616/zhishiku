@@ -1,0 +1,6 @@
+.section-title { font-weight: 600; margin-bottom: 14rpx; }
+.server-input { font-size: 25rpx; }
+.settings-actions { margin-top: 28rpx; }
+.settings-actions button { flex: 1; }
+.status, .error { margin-top: 20rpx; }
+.logout { margin-top: 40rpx; width: 100%; background: #ededf1; }

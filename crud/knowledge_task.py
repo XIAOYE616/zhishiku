@@ -7,7 +7,8 @@ from models.knowledge_task import KnowledgeTask
 async def create_task(
     db: AsyncSession,
     user_id: int,
-    document_id: int | None = None
+    document_id: int | None = None,
+    *, commit: bool = True,
 ) -> KnowledgeTask:
     task = KnowledgeTask(
         user_id=user_id,
@@ -18,8 +19,11 @@ async def create_task(
     )
 
     db.add(task)
-    await db.commit()
-    await db.refresh(task)
+    if commit:
+        await db.commit()
+        await db.refresh(task)
+    else:
+        await db.flush()
 
     return task
 

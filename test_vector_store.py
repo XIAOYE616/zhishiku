@@ -1,30 +1,13 @@
-from services.embedding import embed_query, embed_texts
-from services.vector_store import add_chunks, search_chunks
+"""Compatibility entry for isolated regression tests.
+
+The old example mutated production data during import. This entry has no
+import-time writes, model loads or external requests.
+"""
+import subprocess
+import sys
+from pathlib import Path
 
 
-TEST_USER_ID = 987654
-
-texts = [
-    "FastAPI 是一个用于开发 Python 后端接口的 Web 框架。",
-    "MySQL 是一个关系型数据库，可以保存用户和文章数据。",
-]
-
-add_chunks(
-    user_id=TEST_USER_ID,
-    document_id=1,
-    chunk_ids=[901, 902],
-    texts=texts,
-    embeddings=embed_texts(texts),
-)
-
-results = search_chunks(
-    user_id=TEST_USER_ID,
-    query_embedding=embed_query("FastAPI 可以用来做什么？"),
-    limit=2,
-)
-
-for item in results:
-    print("原文：", item["content"])
-    print("距离：", item["distance"])
-    print("文本块编号：", item["chunk_id"])
-    print("-" * 30)
+if __name__ == "__main__":
+    raise SystemExit(subprocess.call([sys.executable, "-m", "pytest", 'tests/test_knowledge_db_sqlite.py', 'tests/test_backend_boundaries.py', "-q"],
+        cwd=Path(__file__).resolve().parent))

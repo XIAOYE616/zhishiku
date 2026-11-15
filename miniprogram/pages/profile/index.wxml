@@ -1,0 +1,17 @@
+<view class="page-pad">
+  <view class="title">我的</view><view class="muted">让智识库随手可用。</view>
+  <view class="spacer"></view>
+  <view class="card row"><view><view>{{userid ? '账号 ' + userid : '尚未登录'}}</view><view class="muted">{{userid ? '与网页版共享会话和资料' : '登录后开始聊天和上传资料'}}</view></view><button class="pill" bindtap="login" wx:if="{{!userid}}">登录</button></view>
+  <view class="spacer"></view>
+  <view class="card">
+    <view class="section-title">服务器连接</view>
+    <view class="muted">电脑调试使用本机地址；手机填写电脑的局域网地址。</view>
+    <input class="field server-input" value="{{baseUrl}}" bindinput="onUrl" placeholder="http://电脑IP:8004" />
+    <view class="error" wx:if="{{error}}">{{error}}</view>
+    <view class="status muted" wx:if="{{status}}">{{status}}</view>
+    <view class="row settings-actions"><button class="pill" loading="{{checking}}" disabled="{{checking}}" bindtap="testConnection">测试连接</button><button class="primary pill" bindtap="save">保存地址</button></view>
+  </view>
+  <view class="spacer"></view>
+  <view class="card"><view class="section-title">智识库 · 演示版</view><view class="muted">聊天、知识库与资料引用。AI 回答可能存在错误，请结合原始资料核对。</view></view>
+  <button wx:if="{{userid}}" class="logout pill" bindtap="logout">退出登录</button>
+</view>
