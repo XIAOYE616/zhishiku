@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.knowledge_task import KnowledgeTask
+from services.knowledge_revision import bump_revision
 
 
 async def create_task(
@@ -19,6 +20,7 @@ async def create_task(
     )
 
     db.add(task)
+    if document_id is not None:await bump_revision(db,user_id)
     if commit:
         await db.commit()
         await db.refresh(task)

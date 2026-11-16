@@ -106,7 +106,7 @@ async def run(questions: list[dict], user_id: int, limit: int) -> dict:
 
 
 def load_questions(path: str) -> list[dict]:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     if isinstance(data, dict):
         data = data.get("questions", [])
     if not isinstance(data, list) or not data:

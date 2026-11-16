@@ -12,6 +12,13 @@ load_dotenv()
 _cache_client: Redis | None = None
 
 
+async def close_cache_client():
+    global _cache_client
+    client,_cache_client=_cache_client,None
+    if client is not None:
+        await client.aclose()
+
+
 def get_cache_client() -> Redis:
     global _cache_client
 

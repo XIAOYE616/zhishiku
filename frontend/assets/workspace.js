@@ -11,7 +11,7 @@ const paths = {
   grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   more:'M5 12h.01M12 12h.01M19 12h.01', menu:'M4 6h16M4 12h16M4 18h16',
   panel:'M3 4h18v16H3zM15 4v16', chat:'M4 4h16v13H9l-5 4V4Z',
-  spark:'m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z',
+  spark:'M12 3c.6 5.4 3.6 8.4 9 9-5.4.6-8.4 3.6-9 9-.6-5.4-3.6-8.4-9-9 5.4-.6 8.4-3.6 9-9Z',
   star:'m12 3 2.8 5.7 6.3.9-4.5 4.4 1 6.2-5.6-2.9-5.6 2.9 1-6.2L1.9 9.6l6.3-.9L12 3Z',
   link:'m10 13 4-4M8 15l-2 2a3 3 0 0 1-4-4l5-5a3 3 0 0 1 4 0M16 9l2-2a3 3 0 0 0-4-4l-5 5a3 3 0 0 0 0 4',
   close:'m6 6 12 12M18 6 6 18', file:'M14 3H5v18h14V8l-5-5Zm0 0v5h5',
@@ -108,6 +108,7 @@ function updatePageInTree(result) {
 }
 function setView(view) {
   currentView = view
+  document.body.dataset.workspaceView = view
   for (const key of ['chat','library','note','archive']) $(`#${key}-view`).hidden = key !== view
   $('#conversation-actions').hidden = view !== 'chat'
   $('#conversation-title').hidden = view === 'note'
@@ -464,6 +465,21 @@ function refreshScopeOptions() {
 window.workspaceScope=() => { const [type,id]=$('#retrieval-scope').value.split(':');return {type,...(id?{page_id:id}:{})} }
 
 async function openSource(source) {
+  if (source.source_type==='memory') {
+    try {
+      const token=app.token();
+      const result=await api(`/api/memory/${source.memory_id}?content_hash=${encodeURIComponent(source.content_hash||'')}`);
+      if(token!==app.token())return;
+      const body=$('#note-dialog-body');body.replaceChildren();
+      $('#note-dialog').dataset.memory='true';
+      $('#note-dialog-title').textContent=`记忆 #${source.memory_id} · 完整原文`;
+      const text=el('pre','memory-original',result.data.content);body.append(text);
+      if(result.data.active===false)body.prepend(el('p','','这是已失效的历史版本，不会作为当前记忆自动召回。'));
+      else body.append(button('更新为新版本',()=>{const editor=el('textarea','memory-editor');editor.value=result.data.content;body.replaceChildren(editor,button('保存新版本',async()=>{const saved=await api(`/api/memory/${source.memory_id}/replace`,{method:'POST',body:JSON.stringify({content:editor.value,base_hash:result.data.content_hash})});app.toast(`已保存记忆 #${saved.data.id}，旧版本保留`);$('#note-dialog').close();}));editor.focus();},'text-button'));
+      if (!$('#note-dialog').open) $('#note-dialog').showModal();
+    } catch(error) {app.toast(error.message||'记忆已删除或无法读取');}
+    return;
+  }
   if (source.source_type==='web') {
     const url=new URL(source.url);
     if (!['http:','https:'].includes(url.protocol)) throw new Error('无效来源链接');
@@ -480,17 +496,17 @@ function showSources(sources) {
   app.openTools(); $('#drawer-title').textContent='引用来源'; $('#reference-panel').hidden=false
   $('.workspace-tabs').hidden=true; $('.workspace-scroll').hidden=true
   const panel=$('#reference-panel');panel.replaceChildren()
-  sources.forEach((source,i) => { const card=el('article','reference-card');card.append(el('h3','',`${i+1}. ${source.filename}`),el('p','',source.excerpt));if(source.source_type==='web')card.append(el('small','',`发布时间：${source.published_date||'未核实'} · 检索时间：${source.retrieved_at||'未记录'}`));card.append(button(source.source_type==='web'?'打开网页':source.source_type==='page'?'定位原文':'打开文件',() => openSource(source),'text-button'));panel.append(card) })
+  sources.forEach((source,i) => { const card=el('article','reference-card');card.append(el('h3','',`${i+1}. ${source.filename}`),el('p','',source.excerpt));if(source.source_type==='web')card.append(el('small','',`发布时间：${source.published_date||'未核实'} · 检索时间：${source.retrieved_at||'未记录'}`));card.append(button(source.source_type==='memory'?'查看完整记忆':source.source_type==='web'?'打开网页':source.source_type==='page'?'定位原文':'打开文件',() => openSource(source),'text-button'));panel.append(card) })
 }
 function resetTools() { $('#drawer-title').textContent='工具箱';$('#reference-panel').hidden=true;$('.workspace-tabs').hidden=false;$('.workspace-scroll').hidden=false }
 
 // Relocate existing mode buttons rather than attaching duplicate handlers.
-for (const id of ['deep-thinking-button','web-search-button','graph-rag-button','doc-mode-button']) {
+for (const id of ['deep-thinking-button','web-search-button','graph-rag-button','memory-enhanced-button','doc-mode-button']) {
   const b=$(`#${id}`);if (b) $('#composer-tools-menu').append(b)
 }
 const oldModeList = $('.tool-list-modes')
 if (oldModeList && !oldModeList.children.length) { oldModeList.previousElementSibling?.remove(); oldModeList.remove() }
-const modeNames={ 'deep-thinking-button':'深度思考','web-search-button':'联网搜索','graph-rag-button':'图谱增强','doc-mode-button':'文档模式' }
+const modeNames={ 'deep-thinking-button':'深度思考','web-search-button':'联网搜索','graph-rag-button':'图谱增强','memory-enhanced-button':'记忆增强','doc-mode-button':'文档模式' }
 function renderModes() {
   const chips=$('#composer-mode-chips');chips.replaceChildren()
   for (const [id,name] of Object.entries(modeNames)) if ($(`#${id}`).getAttribute('aria-pressed')==='true') chips.append(button(`${name} ×`,() => $(`#${id}`).click(),'mode-chip'))
@@ -576,3 +592,5 @@ window.addEventListener('online',() => {if (dirty()&&!conflict)run(saveCurrent);
 document.addEventListener('visibilitychange',() => {if (document.hidden)persistDraft()})
 $('#pdf-to-word-button').addEventListener('click',() => run(async () => {await stashCurrent();setView('library');app.closeTools()}))
 setView('chat');run(refreshTree)
+
+window.addEventListener("workspace-user",()=>{const dialog=document.querySelector("#note-dialog");if(dialog.dataset.memory==="true"){dialog.close();document.querySelector("#note-dialog-body").replaceChildren();delete dialog.dataset.memory;}});

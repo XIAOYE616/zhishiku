@@ -113,7 +113,7 @@ class Boundaries(unittest.IsolatedAsyncioTestCase):
         async def cached(user, question, key):
             keys.append(key)
             return []
-        with patch.object(hybrid, "get_rag_cache", cached), patch.object(hybrid, "filter_live_sources", AsyncMock(return_value=[])):
+        with patch.object(hybrid, "snapshot_revision",AsyncMock(return_value=0)),patch.object(hybrid, "get_rag_cache", cached), patch.object(hybrid, "filter_live_sources", AsyncMock(return_value=[])):
             await hybrid.hybrid_search(None, 1, "question", limit=1)
             await hybrid.hybrid_search(None, 1, "question", limit=5)
         self.assertNotEqual(keys[0], keys[1])
@@ -204,17 +204,18 @@ class KnowledgeLifecycle(unittest.IsolatedAsyncioTestCase):
         async with self.sessions() as db:
             task = await db.get(KnowledgeTask, task_id); task.status = "failed"; await db.commit()
 
-    async def test_queue_failure_is_terminal_and_same_upload_retries(self):
+    async def test_queue_failure_retains_replayable_intent_and_duplicate_is_idempotent(self):
         self.mocks[-1].side_effect = RuntimeError("queue offline")
         data = await self.upload()
-        self.assertEqual(data["status"], "failed")
+        self.assertEqual(data["status"], "created")
         async with self.sessions() as db:
-            self.assertEqual((await db.get(KnowledgeTask, data["task_id"])).status, "failed")
+            self.assertEqual((await db.get(KnowledgeTask, data["task_id"])).status, "queued")
         self.mocks[-1].side_effect = None
         retried = await self.upload()
         self.assertEqual(retried["document_id"], data["document_id"])
-        self.assertEqual(retried["status"], "retrying")
-        self.assertNotEqual(retried["task_id"], data["task_id"])
+        self.assertEqual(retried["status"], "duplicate")
+        async with self.sessions() as db:
+            self.assertEqual(await db.scalar(select(func.count()).select_from(KnowledgeTask)),1)
 
     async def test_concurrent_duplicate_upload_only_one_document(self):
         a, b = await asyncio.gather(self.upload(), self.upload())

@@ -32,188 +32,84 @@ from services.audio_transcription import transcribe_audio
 GRAPH_CONCURRENCY = int(os.getenv("GRAPH_EXTRACT_CONCURRENCY", "3"))
 EMBED_BATCH = 32
 logger = logging.getLogger(__name__)
+CHECKPOINT_ROOT = Path(__file__).resolve().parents[1] / 'uploads/.task-checkpoints'
 
 
 async def process_knowledge_document(task_id: int):
-    # 后台任务必须自己创建数据库会话
-    async with AsyncSessionLocal() as db:
-        task_stmt = select(KnowledgeTask).where(
-            KnowledgeTask.id == task_id
-        )
-
-        task_result = await db.execute(task_stmt)
-        task = task_result.scalar_one_or_none()
-
-        if task is None:
-            return
-
-        # Celery redelivery must not rerun completed/processing/failed work.
-        claimed = await db.execute(update(KnowledgeTask).where(KnowledgeTask.id == task_id,
-            KnowledgeTask.status == "queued").values(status="processing", stage="parsing", progress=10))
-        if claimed.rowcount != 1:
-            await db.rollback()
-            return
-        await db.commit()
-        await db.refresh(task)
-        document_id, user_id = task.document_id, task.user_id
-
-        try:
-            await update_task_status(
-                db=db,
-                task_id=task.id,
-                status="processing",
-                stage="parsing",
-                progress=10
-            )
-
-            document_stmt = select(KnowledgeDocument).where(
-                KnowledgeDocument.id == task.document_id
-            )
-
-            document_result = await db.execute(document_stmt)
-            document = document_result.scalar_one_or_none()
-
-            if document is None:
-                raise RuntimeError("知识库文件不存在")
-            if document.user_id != user_id:
-                raise RuntimeError("知识库任务归属异常")
-
-            # A previous failed attempt may have committed some batches. Never
-            # append duplicate chunks/relations when the owner requests retry.
-            for model in (KnowledgeRelation, KnowledgeEntityDocument, KnowledgeChunk):
-                await db.execute(delete(model).where(model.document_id == document_id))
-            await db.commit()
-            await asyncio.to_thread(delete_document_vectors, document_id)
-
-            file_path = Path(document.file_path)
-
-            if not file_path.exists():
-                raise RuntimeError("原文件不存在")
-
-            # 1. 读取并解析成结构块(标题/段落/表格/页码)
-            blocks = await extract_document_blocks(document)
-
-            if not any(block.text.strip() for block in blocks):
-                raise RuntimeError("文件中没有可用文本")
-
-            await update_task_status(
-                db=db,
-                task_id=task.id,
-                status="processing",
-                stage="parsing",
-                progress=25
-            )
-
-            # 2. 结构感知切分
-            chunks = chunk_blocks(blocks, doc_title=document.filename)
-
-            if not chunks:
-                raise RuntimeError("文件切分后没有可用文本")
-
-            chunk_objects = []
-            for index, chunk in enumerate(chunks):
-                chunk_obj = KnowledgeChunk(
-                    document_id=document.id,
-                    content=chunk.text,
-                    chunk_index=index,
-                    heading_path=chunk.heading_path[:255] if chunk.heading_path else None,
-                    page_no=chunk.page_no,
-                    token_count=chunk.token_count,
-                    char_start=chunk.char_start,
-                    char_end=chunk.char_end,
-                )
-
-                db.add(chunk_obj)
-                chunk_objects.append(chunk_obj)
-
-            await db.flush()
-
-            # 3. Embedding:用带「文档名 › 章节」前缀的文本算向量,
-            #    但向量库里存的仍是原文,引用时不会把前缀显示出来。
-            await update_task_status(
-                db=db,
-                task_id=task.id,
-                status="processing",
-                stage="embedding",
-                progress=40
-            )
-
-            for start in range(0, len(chunks), EMBED_BATCH):
-                batch_chunks = chunks[start:start + EMBED_BATCH]
-                batch_objects = chunk_objects[start:start + EMBED_BATCH]
-                batch_ids = [chunk.id for chunk in batch_objects]
-
-                embeddings = await asyncio.to_thread(
-                    embed_texts,
-                    [chunk.embed_text for chunk in batch_chunks]
-                )
-
-                await asyncio.to_thread(
-                    add_chunks,
-                    task.user_id,
-                    document.id,
-                    batch_ids,
-                    [chunk.text for chunk in batch_chunks],
-                    embeddings
-                )
-
-                finished = start + len(batch_chunks)
-                progress = 40 + int(
-                    finished / len(chunks) * 30
-                )
-
-                await update_task_status(
-                    db=db,
-                    task_id=task.id,
-                    status="processing",
-                    stage="embedding",
-                    progress=min(progress, 70)
-                )
-
-            await update_task_status(
-                db=db,
-                task_id=task.id,
-                status="processing",
-                stage="graph",
-                progress=70
-            )
-
-            # 4. 图谱抽取:全部文本块,并发调用、顺序落库
-            graph_entity_count, graph_relation_count = await _extract_graph(
-                db=db,
-                task=task,
-                document=document,
-                chunk_objects=chunk_objects,
-            )
-
-            await invalidate_user_rag_cache(task.user_id)
-
-            await update_task_status(
-                db=db,
-                task_id=task.id,
-                status="completed",
-                stage="completed",
-                progress=100
-            )
-
-            print(
-                f"知识库处理完成: document={document.id} chunks={len(chunk_objects)} "
-                f"entities={graph_entity_count} relations={graph_relation_count}"
-            )
-
-        except Exception as error:
-            logger.exception("知识库处理失败 task=%s document=%s", task_id, document_id)
-            # flush/commit errors poison the SQLAlchemy transaction. Clear it
-            # before recording a visible terminal state in a fresh transaction.
-            await db.rollback()
-            await update_task_status(
-                db=db,
-                task_id=task_id,
-                status="failed",
-                stage="failed",
-                progress=0,
-                error_message="资料处理失败，原文件已保留；请检查后台日志后重新上传同一文件以重试"
-            )
+    from dataclasses import asdict
+    import json, hashlib
+    from contextlib import suppress
+    from services.task_runtime import claim, LeaseLost
+    lease = await claim(KnowledgeTask, task_id, sessions=AsyncSessionLocal)
+    if lease is None: return {"status":"already_claimed"}
+    heartbeat = asyncio.create_task(lease.heartbeat())
+    try:
+        async with AsyncSessionLocal() as db:
+            document = await db.get(KnowledgeDocument, lease.document_id)
+            if not document or document.user_id != lease.user_id:
+                raise ValueError("资料不存在或归属不匹配")
+            if not Path(document.file_path).is_file(): raise ValueError("原文件不存在，请重新上传")
+            filename, owner = document.filename, document.user_id
+            signature = "bge-token-v2:" + (document.content_hash or hashlib.sha256(Path(document.file_path).read_bytes()).hexdigest())
+            checkpoint = dict(lease.checkpoint) if lease.checkpoint.get('signature') == signature else {'signature':signature}
+            cache = CHECKPOINT_ROOT / str(task_id)
+            cache.mkdir(parents=True,exist_ok=True)
+            parsed = cache / 'blocks.json'
+            if checkpoint.get('parsed') and parsed.is_file():
+                blocks = [Block(**entry) for entry in json.loads(parsed.read_text(encoding='utf-8'))]
+            else:
+                await lease.progress('parsing',10)
+                blocks = await extract_document_blocks(document, parse_cache_dir=cache / "pages")
+                if not any(block.text.strip() for block in blocks): raise ValueError('文件中没有可用文本')
+                temporary = cache / (lease.token+'.tmp')
+                temporary.write_text(json.dumps([asdict(block) for block in blocks],ensure_ascii=False),encoding='utf-8')
+                await lease.lock(db)
+                temporary.replace(parsed)
+                await db.commit()
+                checkpoint['parsed']=True
+                await lease.progress('parsing',25,checkpoint)
+            chunks=chunk_blocks(blocks,doc_title=filename)
+            if not chunks: raise ValueError('文件切分后没有可用文本')
+            rows=(await db.scalars(select(KnowledgeChunk).where(KnowledgeChunk.document_id==lease.document_id).order_by(KnowledgeChunk.chunk_index))).all()
+            if not checkpoint.get('chunks_ready') or len(rows)!=len(chunks):
+                await lease.lock(db)
+                for model in (KnowledgeRelation,KnowledgeEntityDocument,KnowledgeChunk):
+                    await db.execute(delete(model).where(model.document_id==lease.document_id))
+                await asyncio.to_thread(delete_document_vectors,lease.document_id)
+                rows=[]
+                for index,chunk in enumerate(chunks):
+                    row=KnowledgeChunk(document_id=lease.document_id,content=chunk.text,chunk_index=index,
+                        heading_path=chunk.heading_path[:255] or None,page_no=chunk.page_no,token_count=chunk.token_count,
+                        char_start=chunk.char_start,char_end=chunk.char_end)
+                    db.add(row);rows.append(row)
+                await db.commit()
+                checkpoint.update(chunks_ready=True,embedded=0)
+                await lease.progress('embedding',35,checkpoint)
+            start_at=int(checkpoint.get('embedded',0))
+            for start in range(start_at,len(chunks),EMBED_BATCH):
+                batch=chunks[start:start+EMBED_BATCH];batch_rows=rows[start:start+EMBED_BATCH]
+                vectors=await asyncio.to_thread(embed_texts,[chunk.embed_text for chunk in batch])
+                await lease.lock(db)
+                await asyncio.to_thread(add_chunks,owner,lease.document_id,[row.id for row in batch_rows],
+                    [chunk.text for chunk in batch],vectors)
+                await db.commit()
+                checkpoint['embedded']=start+len(batch)
+                await lease.progress('embedding',35+int(60*checkpoint['embedded']/len(chunks)),checkpoint)
+            await invalidate_user_rag_cache(owner)
+            await lease.progress('completed',100,checkpoint,status='completed')
+            return {'status':'completed','chunks':len(chunks),'graph':'not_requested'}
+    except LeaseLost:
+        return {'status':'superseded'}
+    except Exception as error:
+        logger.exception('knowledge task failed task=%s',task_id)
+        with suppress(LeaseLost):
+            safe_input=isinstance(error,ValueError) and str(error).startswith(('PDF','文件','原文件','资料','需OCR','暂不支持'))
+            message=str(error)[:180] if safe_input else f'资料处理失败，原文件和检查点已保留；请查看任务 {task_id} 的后台日志'
+            await lease.progress('failed',0,status='failed',error=message)
+        return {'status':'failed'}
+    finally:
+        heartbeat.cancel()
+        with suppress(asyncio.CancelledError): await heartbeat
 
 
 async def _extract_graph(db, task, document, chunk_objects) -> tuple[int, int]:
@@ -276,7 +172,7 @@ async def _extract_graph(db, task, document, chunk_objects) -> tuple[int, int]:
     return entity_count, relation_count
 
 
-async def extract_document_blocks(document) -> list[Block]:
+async def extract_document_blocks(document, *, parse_cache_dir=None) -> list[Block]:
     """按文件类型解析成结构块。"""
     file_path = Path(document.file_path)
     content = await asyncio.to_thread(file_path.read_bytes)
@@ -290,7 +186,7 @@ async def extract_document_blocks(document) -> list[Block]:
         return blocks_from_text(text)
 
     if file_type == "pdf":
-        return await asyncio.to_thread(blocks_from_pdf, content)
+        return await asyncio.to_thread(blocks_from_pdf, content, parse_cache_dir)
 
     if file_type == "docx":
         return await asyncio.to_thread(blocks_from_docx, content)
@@ -303,7 +199,7 @@ async def extract_document_blocks(document) -> list[Block]:
 
 
 def _decode_text(content: bytes) -> str:
-    for encoding in ("utf-8", "utf-8-sig", "gb18030"):
+    for encoding in ("utf-8-sig", "utf-8", "gb18030"):
         try:
             return content.decode(encoding)
         except UnicodeDecodeError:

@@ -6,12 +6,16 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <link href="data:," rel="icon"/>
 <title>智识库</title>
+<meta name="theme-color" content="#f7f7f7"/>
+<link href="/assets/astryx-theme.css?v=20261116-mono-2" rel="stylesheet"/>
 <link href="/assets/components.css" rel="stylesheet"/>
-<link href="/assets/layout.css" rel="stylesheet"/>
+<link href="/assets/layout.css?v=20261116-mono-2" rel="stylesheet"/>
 <link href="/assets/editor.css" rel="stylesheet"/>
 <link href="/assets/plans.css" rel="stylesheet"/>
-<link href="/assets/chat-polish.css" rel="stylesheet"/></head>
-<body>
+<link href="/assets/chat-polish.css?v=20261116-mono-2" rel="stylesheet"/>
+<link href="/assets/astryx-components.css?v=20261116-mono-2" rel="stylesheet"/></head>
+<body data-design-system="astryx-inspired">
+<a class="skip-link" href="#message-input">跳转到输入框</a>
 <div aria-label="正在打开智识库" class="splash-screen" id="splash-screen" role="status">
 <div class="splash-content">
 <div aria-hidden="true" class="splash-mark">Z</div>
@@ -24,22 +28,24 @@
 <aside aria-label="工作台导航" class="sidebar">
 <div class="brand">
 <div aria-hidden="true" class="brand-mark">Z</div>
-<div><strong>智识库</strong><br/><span>Knowledge AI</span></div>
+<div><strong>智识库</strong><br/><span>你的个人知识空间</span></div>
 </div>
 <nav aria-label="主要功能" class="primary-nav">
 <button class="nav-button primary-action" id="new-chat" type="button"><span data-icon="compose"></span>新建对话<span class="nav-shortcut">＋</span></button>
 <button class="nav-button" id="workspace-search" type="button"><span data-icon="search"></span>搜索<span class="nav-shortcut">Ctrl K</span></button>
 <button class="nav-button" id="library-nav" type="button"><span data-icon="library"></span>知识库</button>
-<a class="nav-button" href="/graph.html" target="_blank" rel="noopener"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24" width="20"><circle cx="12" cy="6" r="2.2"></circle><circle cx="5" cy="18" r="2.2"></circle><circle cx="19" cy="18" r="2.2"></circle><path d="m10.6 7.8-4.2 8.4m11-8.4-4.2 8.4"></path></svg>知识图谱</a>
 <button class="nav-button" id="plans-nav" type="button"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24" width="20"><rect height="16" rx="4" width="18" x="3" y="5"></rect><path d="M7 3v4m10-4v4M3 11h18m-12 5 2 2 4-4"></path></svg>日程计划</button>
+<details class="nav-resources"><summary class="nav-button"><span data-icon="grid"></span>更多入口<span class="section-chevron" data-icon="chevron"></span></summary>
+<a class="nav-button" href="/graph.html" target="_blank" rel="noopener"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24" width="20"><circle cx="12" cy="6" r="2.2"></circle><circle cx="5" cy="18" r="2.2"></circle><circle cx="19" cy="18" r="2.2"></circle><path d="m10.6 7.8-4.2 8.4m11-8.4-4.2 8.4"></path></svg>知识图谱</a>
 <a class="nav-button" href="/phone.html"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24" width="20"><rect height="18" rx="3" width="11" x="6.5" y="3"></rect><path d="M10 18h3"></path></svg>手机控制</a>
+</details>
 </nav>
 <div class="sidebar-content">
 <section class="pages-section"><div class="section-heading"><span>收藏</span></div><div class="page-list" id="favorite-pages"></div></section>
 <section class="pages-section"><div class="section-heading"><span>我的页面</span><button aria-label="新建页面" class="plain-icon" id="new-page" title="新建页面" type="button"><span data-icon="plus"></span></button></div><div class="page-list" id="page-tree"><p class="nav-empty">登录后创建你的第一篇笔记</p></div></section>
 <div class="history-section">
 <div class="nav-label">最近对话</div>
-<input aria-label="搜索会话" id="conversation-search" placeholder="搜索会话" type="search"/><nav aria-label="历史对话" class="history" id="history-list"></nav>
+<input aria-label="搜索会话" id="conversation-search" placeholder="查找对话…" type="search"/><nav aria-label="历史对话" class="history" id="history-list"></nav>
 </div>
 </div><div class="sidebar-bottom-nav"><button class="nav-button" id="local-drafts" type="button"><span data-icon="page"></span>本机草稿</button><button class="nav-button" id="archive-nav" type="button"><span data-icon="archive"></span>已归档</button><button class="nav-button" id="sidebar-tools" type="button"><span data-icon="grid"></span>工具箱</button></div><div class="sidebar-footer">
 <details class="account-menu"><summary aria-label="账号菜单" class="user-chip" role="button"><span class="avatar" id="user-avatar">?</span><span id="user-name">未登录用户</span><span class="account-chevron" data-icon="chevron"></span></summary><div class="account-popover"><button aria-label="登录" class="icon-button" id="login-button" type="button">登录</button><button aria-label="退出登录" class="icon-button" hidden="" id="logout-button" type="button">退出登录</button></div></details>
@@ -48,32 +54,34 @@
 <main class="chat-shell">
 <header class="topbar">
 <div class="topbar-leading">
+<button aria-label="收起侧栏" aria-expanded="true" class="plain-icon desktop-sidebar-button" id="sidebar-toggle" title="收起侧栏" type="button"><span data-icon="panel"></span></button>
 <button aria-label="打开导航" class="icon-button mobile-panel-button" id="mobile-sidebar-button" title="导航" type="button"><span data-icon="menu"></span></button>
-<div class="workspace-location"><span class="workspace-kicker">个人工作台</span><h1 id="conversation-title">新对话</h1><div hidden="" id="page-breadcrumb"></div></div>
+<div class="workspace-location"><span class="workspace-kicker">个人空间<span aria-hidden="true"> / </span></span><h1 id="conversation-title">新对话</h1><div hidden="" id="page-breadcrumb"></div></div>
 </div>
 <div class="header-actions"><span hidden="" id="note-save-status" role="status"></span><button class="subtle-button" hidden="" id="return-chat" type="button"><span data-icon="chat"></span>返回聊天</button><details class="more-menu" id="conversation-actions"><summary aria-label="会话操作" class="plain-icon"><span data-icon="more"></span></summary><div class="menu-popover"><button aria-label="复制全部对话" class="icon-button" id="copy-conversation-button" title="复制全部对话" type="button">复制</button><button aria-label="导出 Markdown" class="icon-button" id="export-conversation-button" title="导出 Markdown" type="button">导出</button></div></details>
-<button aria-controls="workspace-panel" aria-expanded="false" aria-label="打开工作区" class="icon-button workspace-toggle" id="mobile-tools-button" title="打开工作区" type="button"><span data-icon="panel"></span><span>工具</span></button>
+<button class="topbar-search subtle-button" id="topbar-search" type="button" aria-label="搜索工作台"><span data-icon="search"></span><span>搜索</span><kbd>Ctrl K</kbd></button>
+<button aria-controls="workspace-panel" aria-expanded="false" aria-label="打开工作区" class="icon-button workspace-toggle" id="mobile-tools-button" title="打开工作区" type="button"><span data-icon="grid"></span><span>工具箱</span></button>
 </div>
 </header>
 <div class="chat-stage" id="chat-view">
 <section class="welcome" id="welcome">
-<div aria-hidden="true" class="welcome-emblem"><span data-icon="spark"></span></div><div class="welcome-eyebrow">你的知识，从这里连接</div>
-<h2>今天，想探索些什么？</h2>
-<p>聊一个问题，记下灵感，或从你的知识库寻找答案。</p>
+<div aria-hidden="true" class="welcome-emblem"><span data-icon="spark"></span></div><div class="welcome-eyebrow">想法与知识，在这里相遇</div>
+<h2>把资料，变成你的答案。</h2>
+<p>从一个问题开始，也可以记下灵感、整理资料，安排下一步。</p>
 <div aria-label="示例问题" class="welcome-prompts">
-<button class="welcome-prompt" data-prompt="帮我总结已上传的知识库资料" type="button">总结知识库</button>
-<button class="welcome-prompt" data-prompt="今天是什么日期？" type="button">查询日期</button>
-<button class="welcome-prompt" data-prompt="帮我制定一个学习计划" type="button">制定计划</button>
+<button class="welcome-prompt" data-prompt="帮我总结已上传的知识库资料" type="button"><span class="prompt-icon" data-icon="library"></span><strong>读懂资料</strong><small>从知识库梳理重点</small><span class="prompt-arrow" aria-hidden="true">↗</span></button>
+<button class="welcome-prompt" data-prompt="今天是什么日期？" type="button"><span class="prompt-icon" data-icon="spark"></span><strong>随时问问</strong><small>从今天的日期开始</small><span class="prompt-arrow" aria-hidden="true">↗</span></button>
+<button class="welcome-prompt" data-prompt="帮我制定一个学习计划" type="button"><span class="prompt-icon" data-icon="page"></span><strong>理清思路</strong><small>制定下一步学习计划</small><span class="prompt-arrow" aria-hidden="true">↗</span></button>
 </div>
 </section>
 <section aria-live="polite" class="messages" id="messages"></section>
 <form class="composer" id="composer">
 <div class="composer-box"><button aria-expanded="false" aria-label="聊天工具" class="plain-icon composer-plus" id="composer-tools-toggle" type="button"><span data-icon="plus"></span></button>
-<textarea id="message-input" placeholder="输入你的问题，Enter 发送，Shift + Enter 换行" rows="1"></textarea>
+<textarea id="message-input" aria-label="消息内容" placeholder="问一个问题，或从你的资料里找答案…" rows="1"></textarea>
 <button aria-label="语音输入" class="voice-input-button" id="voice-input-button" type="button"></button><button aria-label="发送消息" class="send-button" title="发送消息" type="submit"><span data-icon="arrowUp"></span></button>
 <button aria-label="停止生成" class="stream-stop-button" id="stop-generation-button" title="停止生成" type="button"><span data-icon="stop"></span></button>
 </div>
-<div class="composer-options"><div id="composer-mode-chips"></div><label class="scope-control"><span data-icon="library"></span><select aria-label="问答资料范围" id="retrieval-scope"><option value="all">全部资料</option><option value="files">仅上传文件</option></select></label><select aria-label="知识库使用方式" id="knowledge-mode"><option value="auto">知识库：自动判断</option><option value="required">必须根据资料</option><option value="off">不使用知识库</option></select></div><div class="composer-tools-menu" hidden="" id="composer-tools-menu"></div><p class="composer-note">回答由 AI 生成，请结合资料独立判断。</p>
+<div class="composer-options"><div id="composer-mode-chips"></div><label class="scope-control"><span data-icon="library"></span><select aria-label="问答资料范围" id="retrieval-scope"><option value="all">全部资料</option><option value="files">仅上传文件</option></select></label><select aria-label="知识库使用方式" id="knowledge-mode"><option value="auto">知识库：自动判断</option><option value="required">必须根据资料</option><option value="off">不使用知识库</option></select></div><div class="composer-tools-menu" hidden="" id="composer-tools-menu"></div><p class="composer-note"><span>回答由 AI 生成，请结合引用核对。</span><span class="composer-keyboard-hint">Enter 发送 · Shift + Enter 换行</span></p>
 <p class="voice-input-status" hidden="" id="voice-input-status" role="status"></p></form>
 </div>
 <section class="content-view" hidden="" id="library-view">
@@ -86,7 +94,7 @@
 <h3 id="knowledge-preview-title">知识库文件</h3>
 <span class="knowledge-count" id="knowledge-count">未登录</span>
 </div>
-<div class="knowledge-filters">
+<div class="library-toolbar"><div class="knowledge-filters">
 <input aria-label="搜索知识库文件名" class="knowledge-search" id="knowledge-search-input" placeholder="搜索文件名" type="search"/>
 <select aria-label="按文件类型筛选" class="knowledge-filter" id="knowledge-type-filter">
 <option value="all">全部类型</option>
@@ -105,8 +113,9 @@
 <option value="failed">失败</option>
 </select>
 </div>
+</div>
 <div aria-label="拖拽文件到此处上传" class="knowledge-dropzone" id="knowledge-dropzone" role="button" tabindex="0">
-<span>拖拽文件到这里上传<br/><small>或点击这里选择文件</small></span>
+<span class="dropzone-icon" data-icon="plus"></span><span><strong>把资料放进来，随时找得到</strong><br/><small>拖拽或点击上传 · TXT、PDF、Word、图片及音频</small></span>
 </div>
 <div class="knowledge-list" id="knowledge-list">
 <p class="knowledge-empty">登录后会显示你上传的资料。</p>
@@ -197,6 +206,11 @@
 <span class="tool-label">图谱增强<small id="graph-rag-status">按需查询知识关系</small></span>
 <span aria-hidden="true" class="tool-state"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 12 12"><path d="m2.5 6 2.3 2.3 4.7-4.6"></path></svg></span>
 </button>
+<button aria-pressed="false" class="tool memory-enhanced" id="memory-enhanced-button" title="检索相关历史记忆，可能增加耗时" type="button">
+<span aria-hidden="true" class="tool-badge"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24"><path d="M12 5a4 4 0 0 0-7 3 4 4 0 0 0-1 7 4 4 0 0 0 8 4V5Zm0 0a4 4 0 0 1 7 3 4 4 0 0 1 1 7 4 4 0 0 1-8 4M8 9l4 2m4-2-4 2m-5 4 5-1m5 1-5-1"/></svg></span>
+<span class="tool-label">记忆增强<small id="memory-enhanced-status">检索相关历史记录，可能增加耗时</small></span>
+<span aria-hidden="true" class="tool-state"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 12 12"><path d="m2.5 6 2.3 2.3 4.7-4.6"/></svg></span>
+</button>
 <button aria-pressed="false" class="tool doc-mode" id="doc-mode-button" title="切换文档写作模式" type="button">
 <span aria-hidden="true" class="tool-badge"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M15 5l4 4M10 14l-1 4 4-1L22 8l-3-3-9 9Z"></path></svg></span>
 <span class="tool-label">文档模式<small id="doc-mode-status">生成可下载的 Word 文档</small></span>
@@ -213,6 +227,8 @@
 <dialog aria-labelledby="note-dialog-title" class="workspace-dialog" id="note-dialog"><form class="dialog-heading" method="dialog"><h2 id="note-dialog-title">页面操作</h2><button aria-label="关闭" class="plain-icon"><span data-icon="close"></span></button></form><div class="note-dialog-body" id="note-dialog-body"></div></dialog>
 <div class="auth-modal" hidden="" id="auth-modal">
 <section aria-labelledby="auth-title" aria-modal="true" class="auth-dialog" role="dialog">
+<button class="plain-icon auth-close" id="auth-close" type="button" aria-label="关闭登录"><span data-icon="close"></span></button>
+<div class="auth-emblem" aria-hidden="true">Z</div>
 <h2 id="auth-title">登录智识库</h2>
 <p>登录后可保存对话、资料与个人工作记录。</p>
 <form id="login-form">
@@ -260,8 +276,8 @@
 
 <script src="/vendor/marked.min.js"></script>
 <script src="/vendor/purify.min.js"></script>
-<script src="/assets/chat.js"></script>
-<script src="/assets/workspace.js" type="module"></script>
+<script src="/assets/chat.js?v=20261116-single-search-1"></script>
+<script src="/assets/workspace.js?v=20261116-mono-2" type="module"></script>
 <script src="/assets/plans.js" type="module"></script>
-<script src="/assets/chat-enhancements.js" type="module"></script></body>
+<script src="/assets/chat-enhancements.js" type="module"></script><script src="/assets/knowledge-actions.js" type="module"></script><script src="/assets/astryx-workbench.js?v=20261116-mono-2" type="module"></script></body>
 </html>

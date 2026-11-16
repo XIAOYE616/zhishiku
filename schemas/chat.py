@@ -4,6 +4,7 @@ from schemas.note import RetrievalScope
 
 
 class Chat(BaseModel):
+    memory_enhanced: bool = False
     knowledge_mode: Literal["auto", "required", "off"] = "auto"
     scope: RetrievalScope | None = None
     conversation_id: int = Field(ge=1)
@@ -22,6 +23,7 @@ class Chat(BaseModel):
 
 
 class RegenerateChat(BaseModel):
+    memory_enhanced: bool = False
     knowledge_mode: Literal["auto", "required", "off"] = "auto"
     scope: RetrievalScope | None = None
     conversation_id: int = Field(ge=1)

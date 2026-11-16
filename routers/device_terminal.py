@@ -153,7 +153,7 @@ async def complete_text_turn(db, turn, text, *, image_description=None, use_web=
         before = (await db.scalars(select(Message.id).where(
             Message.conversation_id == turn.conversation_id
         ).order_by(Message.id.desc()).limit(1))).first() or 0
-        _, context, sources, _, _ = await prepare_chat(data, user, db)
+        _, context, sources, timings, _ = await prepare_chat(data, user, db)
         await set_turn(turn.request_id, status='generating')
         turn.user_message_id = (await db.scalars(select(Message.id).where(
             Message.conversation_id == turn.conversation_id,
@@ -174,7 +174,9 @@ async def complete_text_turn(db, turn, text, *, image_description=None, use_web=
             context.insert(0, {'role': 'system', 'content': '回答显示在320x240小屏幕。使用简洁中文短段落，避免表格和大段代码。有参考资料时标注[1]等引用序号。设备当前只提供问答、资料检索和联网搜索，没有语音修改日程或执行电脑操作的工具。不要声称已经添加或完成任务；需要修改日程时请用户操作网页或日程页方框。'})
         answer = ''
         last_save = time.monotonic()
-        async for delta in stream_llm(context, FLASH_MODEL):
+        async def reply_parts():
+            async for part in stream_llm(context,FLASH_MODEL):yield part
+        async for delta in reply_parts():
             answer += delta
             if on_delta is not None:
                 await on_delta(delta)

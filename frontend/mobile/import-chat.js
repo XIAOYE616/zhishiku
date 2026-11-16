@@ -16,7 +16,7 @@ async function upload(file) {
   const token = localStorage.getItem('zhi_mobile_token') || '';
   if (!token) { setStatus('请先登录。', 'error'); return; }
   if (!file) return;
-  if (file.size > 10 * 1024 * 1024) { setStatus('聊天记录文件不能超过 10MB。', 'error'); return; }
+  if (file.size > (window.ZhiUploadLimit||50 * 1024 * 1024)) { setStatus('聊天记录文件不能超过 50MB。', 'error'); return; }
 
   const button = $('#import-chat');
   button.disabled = true;

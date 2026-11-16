@@ -93,6 +93,8 @@
     const docModeButton = document.querySelector("#doc-mode-button");
     const docModeStatus = document.querySelector("#doc-mode-status");
     const graphRagStatus = document.querySelector("#graph-rag-status");
+    const memoryEnhancedButton = document.querySelector('#memory-enhanced-button');
+    const memoryEnhancedStatus = document.querySelector('#memory-enhanced-status');
     const composer = document.querySelector("#composer");
     const stopGenerationButton = document.querySelector("#stop-generation-button");
     const copyConversationButton = document.querySelector("#copy-conversation-button");
@@ -156,7 +158,9 @@
     let authMode = "login";
     let chatMode = "normal";
     let useWebSearch = false;
+    let uploadMaxBytes=50*1024*1024;
     let useGraphRag = false;
+    let memoryEnhanced = false, memoryToggleVersion = 0;
     let docMode = false;
     
     
@@ -287,7 +291,7 @@
       webSearchButton.classList.toggle("is-active", enabled);
       webSearchButton.setAttribute("aria-pressed", String(enabled));
       webSearchStatus.textContent = enabled
-        ? "已开启，将先搜索互联网资料"
+        ? "已开启，天气与新闻自动走快速通道"
         : "使用互联网资料补充回答";
     }
 
@@ -309,8 +313,24 @@
         : "生成可下载的 Word 文档";
     }
 
+    function setMemoryEnhanced(enabled, persist = false) {
+      memoryEnhanced = Boolean(enabled);
+      memoryEnhancedButton.classList.toggle('is-active', memoryEnhanced);
+      memoryEnhancedButton.setAttribute('aria-pressed', String(memoryEnhanced));
+      memoryEnhancedStatus.textContent = memoryEnhanced ? '已开启，检索相关历史记忆' : '检索相关历史记录，可能增加耗时';
+      if (persist && window.currentWorkspaceUser) {
+        try { localStorage.setItem(`zhi:memory-enhanced:${window.currentWorkspaceUser}`, String(memoryEnhanced)); } catch {}
+      }
+    }
+
     function setLoggedInUser(userid) {
       window.currentWorkspaceUser = userid;
+      const ownerToken=getToken();fetch(`${API_BASE_URL}/api/knowledge/capabilities`,{headers:{Authorization:`Bearer ${ownerToken}`}}).then(r=>r.ok?r.json():null).then(c=>{if(ownerToken===getToken()&&c?.max_upload_bytes)uploadMaxBytes=c.max_upload_bytes;}).catch(()=>{});
+      memoryToggleVersion++;
+      memoryEnhancedButton.disabled = false;
+      let savedMemoryMode = false;
+      try { savedMemoryMode = localStorage.getItem(`zhi:memory-enhanced:${userid}`) === 'true'; } catch {}
+      setMemoryEnhanced(savedMemoryMode);
       window.dispatchEvent(new CustomEvent("workspace-user", { detail: { userid } }));
       userName.textContent = `用户 ${userid}`;
       userAvatar.textContent = String(userid).slice(-1);
@@ -320,6 +340,9 @@
 
     function setLoggedOutUser() {
       window.currentWorkspaceUser = null;
+      memoryToggleVersion++;
+      memoryEnhancedButton.disabled = false;
+      setMemoryEnhanced(false);
       window.dispatchEvent(new CustomEvent("workspace-user", { detail: { userid: null } }));
       userName.textContent = "未登录用户";
       userAvatar.textContent = "?";
@@ -632,7 +655,7 @@
 
     function renderKnowledgeTask(task, filename = "知识库文件") {
       const progress = Math.max(0, Math.min(100, Number(task.progress) || 0));
-      const isFailed = task.status === "failed";
+      const isFailed = ['failed','cancelled','needs_attention'].includes(task.status);
 
       knowledgeTaskPanel.hidden = false;
       knowledgeTaskPanel.classList.toggle("is-failed", isFailed);
@@ -666,7 +689,7 @@
         renderKnowledgeTask(task, filename);
 
         if (task.status === "completed") return task;
-        if (task.status === "failed") {
+        if (['failed','cancelled','needs_attention'].includes(task.status)) {
           throw new Error(task.error_message || "知识库后台处理失败");
         }
 
@@ -759,10 +782,24 @@
           headers: { Authorization: `Bearer ${token}` }
         });
         const data = await readApiResponse(response);
+        if (token !== getToken()) return;
+        if (response.status === 401) openLoginModal();
         if (!response.ok) throw new Error(data.detail || "无法加载知识库文件");
         renderKnowledgeDocuments(data.data);
-      } catch {
-        knowledgeList.innerHTML = '<p class="knowledge-empty">暂时无法读取知识库文件。</p>';
+      } catch (error) {
+        if (token !== getToken()) return;
+        const state = document.createElement('div');
+        state.className = 'knowledge-empty';
+        state.setAttribute('role', 'status');
+        const message = document.createElement('p');
+        message.textContent = error.message || '暂时无法读取知识库文件。';
+        const retry = document.createElement('button');
+        retry.className = 'subtle-button'; retry.type = 'button'; retry.textContent = '重新读取';
+        retry.addEventListener('click', async () => {
+          retry.disabled = true; retry.textContent = '正在读取…';
+          await loadKnowledgeDocuments();
+        });
+        state.append(message, retry); knowledgeList.replaceChildren(state);
         knowledgeCount.textContent = "读取失败";
       }
     }
@@ -815,10 +852,10 @@
 
       const isAudio = [".wav", ".mp3", ".m4a", ".flac", ".ogg"]
         .some((extension) => file.name.toLowerCase().endsWith(extension));
-      const maxSize = isAudio ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
+      const maxSize = isAudio ? 100 * 1024 * 1024 : uploadMaxBytes;
       if (file.size > maxSize) {
-        showToast(isAudio ? "音频文件不能超过 100MB" : "文件不能超过 10MB");
-        throw new Error(isAudio ? "音频文件不能超过 100MB" : "文件不能超过 10MB");
+        showToast(isAudio ? "音频文件不能超过 100MB" : `文件不能超过 ${Math.floor(uploadMaxBytes/1024/1024)}MB`);
+        throw new Error(isAudio ? "音频文件不能超过 100MB" : `文件不能超过 ${Math.floor(uploadMaxBytes/1024/1024)}MB`);
       }
 
       const formData = new FormData();
@@ -963,7 +1000,7 @@
         return;
       }
       if (file.size > 50 * 1024 * 1024) {
-        showToast("文件不能超过 50MB");
+        showToast(`文件不能超过 ${Math.floor(uploadMaxBytes/1024/1024)}MB`);
         return;
       }
 
@@ -1243,7 +1280,7 @@
       details.className = "knowledge-sources";
 
       const summary = document.createElement("summary");
-      summary.textContent = `参考了 ${sources.length} 条资料来源`;
+      summary.textContent = `关联了 ${sources.length} 条资料与记忆`;
       const sourceButton = document.createElement("button");
       sourceButton.className = "citation-open"; sourceButton.type = "button"; sourceButton.textContent = "查看引用来源";
       sourceButton.addEventListener("click", () => window.dispatchEvent(new CustomEvent("workspace-sources", { detail: { sources } })));
@@ -1259,7 +1296,7 @@
         const sourceTitle = document.createElement("button");
         sourceTitle.type = "button";
         sourceTitle.className = "knowledge-source-title";
-        sourceTitle.textContent = `${index + 1}. ${source.filename} · ${source.source_type === "web" ? "网页" : source.source_type === "page" ? "笔记" : "文件"}`;
+        sourceTitle.textContent = `${index + 1}. ${source.filename} · ${source.source_type === "memory" ? "记忆" : source.source_type === "web" ? "网页" : source.source_type === "page" ? "笔记" : "文件"}`;
         sourceTitle.addEventListener("click", () => window.dispatchEvent(new CustomEvent("workspace-source", { detail: { source } })));
 
         const excerpt = document.createElement("p");
@@ -1437,6 +1474,9 @@
           addDocExportButton(assistantMessage);
         }
         appendKnowledgeSources(assistantMessage, knowledgeSources);
+        const memoryNotices = {indexing:'记忆索引更新中，本轮使用近期完整记录',unavailable:'记忆检索暂不可用，本轮使用近期记录',partial:'部分长记忆超过本轮预算，未完整载入',empty:'暂无增强记忆，可在对话中说“记住……”来保存',no_match:'未找到更相关的历史记忆，本轮使用近期记录'};
+        const memoryNotice = memoryNotices[response.headers.get('X-Memory-Status')];
+        if (body.memory_enhanced && memoryNotice) appendMessageState(assistantMessage, memoryNotice);
         appendResponseMetrics(assistantMessage, requestStartedAt, firstTokenAt, performance.now());
         await syncStreamMessageIds(userMessage, assistantMessage);
       } catch (error) {
@@ -1540,6 +1580,7 @@
           mode: chatMode,
           use_web: useWebSearch,
           use_graph: useGraphRag,
+          memory_enhanced: memoryEnhanced,
           doc_mode: docMode
         },
         userMessage
@@ -1556,6 +1597,7 @@
           mode: chatMode,
           use_web: useWebSearch,
           use_graph: useGraphRag,
+          memory_enhanced: memoryEnhanced,
           doc_mode: docMode
         },
         null,
@@ -1754,6 +1796,7 @@
     });
 
     knowledgeList.addEventListener("dblclick", (event) => {
+      if (event.target.closest('.document-operations')) return;
       const item = event.target.closest(".knowledge-document[data-document-id]");
       if (!item) return;
 
@@ -1764,6 +1807,7 @@
     });
 
     knowledgeList.addEventListener("keydown", (event) => {
+      if (event.target.closest('.document-operations')) return;
       if (event.key !== "Enter" && event.key !== " ") return;
 
       const item = event.target.closest(".knowledge-document[data-document-id]");
@@ -1974,6 +2018,22 @@
     graphRagButton.addEventListener("click", () => {
       setGraphRag(!useGraphRag);
       showToast(useGraphRag ? "已开启图谱增强" : "已关闭图谱增强");
+    });
+
+    memoryEnhancedButton.addEventListener('click', async () => {
+      if (!getToken() || !window.currentWorkspaceUser) { showToast('请先登录，再开启记忆增强'); openLoginModal(); return; }
+      if (memoryEnhanced) { setMemoryEnhanced(false, true); showToast('已关闭记忆增强，保存的记录仍保留'); return; }
+      const ticket = ++memoryToggleVersion, token = getToken(), user = window.currentWorkspaceUser;
+      memoryEnhancedButton.disabled = true;
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/memory/enhancement`, {method:'POST',headers:{Authorization:`Bearer ${token}`}});
+        const result = await readApiResponse(response);
+        if (!response.ok) throw new Error(result.detail || '记忆增强开启失败');
+        if (ticket !== memoryToggleVersion || token !== getToken() || user !== window.currentWorkspaceUser) return;
+        setMemoryEnhanced(true, true);
+        showToast(result.records ? '已开启，历史记忆正在后台建立索引' : '已开启，可说“记住……”保存关键记录');
+      } catch (error) { if (ticket === memoryToggleVersion) showToast(error.message || '无法开启记忆增强'); }
+      finally { if (ticket === memoryToggleVersion) memoryEnhancedButton.disabled = false; }
     });
 
     docModeButton.addEventListener("click", () => {

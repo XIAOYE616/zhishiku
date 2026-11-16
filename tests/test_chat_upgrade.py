@@ -22,7 +22,7 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(old,[]);self.assertEqual([m.id for m in recent],list(range(21,31)))
 
     def test_long_turns_compress_at_whole_round_boundary(self):
-        history=messages(17,'长内容'*500)
+        history=messages(17,'长内容'*1000)
         old,recent=split_history(history,None)
         self.assertTrue(old);self.assertEqual(recent[0].role,'user')
         self.assertEqual(recent[-1].id,17)

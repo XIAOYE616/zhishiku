@@ -1,5 +1,7 @@
 # Secrets and local configuration
 .env
+/config/private/
+/config/qweather-public.pem
 
 # Python environments and editor settings
 .venv/
@@ -62,3 +64,6 @@ dify/verification.json
 scripts/complete_plan_docx.py
 scripts/complete_proposal_docx.py
 scripts/export_project_plan.py
+/项目计划书.md
+/本地DeepSeek部署方案-完善版.md
+/启动.txt

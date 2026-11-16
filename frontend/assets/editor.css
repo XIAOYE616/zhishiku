@@ -51,3 +51,7 @@
 .snapshot-content { max-height:50dvh; overflow:auto; white-space:pre-wrap; font-size:13px; line-height:1.9; padding:14px; background:#faf7ef; border-radius:9px; color:#837052; }
 .snapshot-notice { color:#aa9572; font-size:11px; line-height:1.8; }
 @media(max-width:700px) { .note-title { font-size:27px; } .note-view { padding:28px 26px 100px; } .note-prose { font-size:14px; } .block-handle { left:-23px; } #page-breadcrumb { max-width:160px; } #page-breadcrumb button { max-width:90px; } #note-save-status { max-width:80px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } }
+.memory-original { white-space:pre-wrap; overflow-wrap:anywhere; max-height:60vh; overflow:auto; font:13px/1.7 ui-monospace,monospace; }
+.document-operations { font-size:12px; color:#666; }.document-operations summary { cursor:pointer; padding:5px 0; }.document-task-actions { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0; }.note-dialog-body progress { width:100%; }.memory-editor { width:100%; min-height:160px; white-space:pre-wrap; box-sizing:border-box; }
+.knowledge-document:has(.document-operations) { display:grid; grid-template-columns:auto minmax(0,1fr); }
+.document-operations { grid-column:1 / -1; min-width:0; }

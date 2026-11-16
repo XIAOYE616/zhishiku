@@ -1,10 +1,15 @@
 import json
 
-from services.llm import FLASH_MODEL, client
+from services.llm import FLASH_MODEL, client, _local_extra_body
+from services.model_budget import output_limit
+
+
+class GraphOutputError(ValueError):
+    pass
 
 
 #用ai处理实体及关系
-async def extract_graph_from_chunk(text: str) -> dict:
+async def extract_graph_from_chunk(text: str, *, strict=False) -> dict:
     prompt = f"""
 你是知识图谱抽取器。
 
@@ -45,6 +50,9 @@ JSON 格式必须为：
     response = await client.chat.completions.create(
         model=FLASH_MODEL,
         temperature=0,
+        max_tokens=output_limit(1600),
+        extra_body=_local_extra_body(),
+        timeout=60,
         response_format={"type": "json_object"},
         messages=[
             {
@@ -63,14 +71,18 @@ JSON 格式必须为：
     try:
         data = json.loads(content)
     except (json.JSONDecodeError, TypeError):
+        if strict:raise GraphOutputError('图谱模型返回了无效JSON，资料已保留，请核对后重试')
         return {
             "entities": [],
             "relations": []
         }
 
     if not isinstance(data, dict):
+        if strict:raise GraphOutputError('图谱模型返回结构错误，资料已保留，请核对后重试')
         return {"entities": [], "relations": []}
     entities, relations = data.get("entities"), data.get("relations")
+    if strict and (not isinstance(entities,list) or not isinstance(relations,list)):
+        raise GraphOutputError('图谱模型缺少实体或关系列表，资料已保留，请核对后重试')
     return {
         "entities": [e for e in entities if isinstance(e, dict) and isinstance(e.get("name"), str)
             and isinstance(e.get("entity_type", "其他"), str) and (e.get("description") is None or isinstance(e["description"], str))][:8] if isinstance(entities, list) else [],

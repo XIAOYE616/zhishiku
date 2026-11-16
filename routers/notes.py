@@ -95,7 +95,8 @@ async def restore(page_id: str, data: NoteRestore, background: BackgroundTasks, 
 
 @router.post("/{page_id}/reindex")
 async def retry_index(page_id: str, background: BackgroundTasks, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    page = await notes.owned_page(db, user.userid, page_id)
+    await notes.lock_workspace(db,user.userid)
+    page = await notes.owned_page(db, user.userid, page_id,locked=True)
     await notes.queue_index(db, page)
     await db.commit()
     dispatch(background)

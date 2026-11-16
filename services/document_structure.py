@@ -11,7 +11,9 @@ import re
 from dataclasses import dataclass, field
 from io import BytesIO
 
-MAX_PDF_PAGES = 20
+import os
+MAX_PDF_PAGES = int(os.getenv('KNOWLEDGE_MAX_OCR_PAGES', '200'))
+MAX_TOTAL_PDF_PAGES = int(os.getenv('KNOWLEDGE_MAX_PDF_PAGES', '500'))
 MIN_PDF_TEXT_LENGTH = 50
 
 HEADING = "heading"
@@ -162,48 +164,54 @@ def blocks_from_docx(content: bytes) -> list[Block]:
     return blocks
 
 
-def blocks_from_pdf(content: bytes) -> list[Block]:
-    """PDF -> 按页的块列表;扫描件退回逐页 OCR。"""
+def blocks_from_pdf(content: bytes, checkpoint_dir=None) -> list[Block]:
     from pypdf import PdfReader
-
-    reader = PdfReader(BytesIO(content))
-    if reader.is_encrypted:
-        raise ValueError("暂不支持加密 PDF")
-
-    pages = [(page.extract_text() or "").strip() for page in reader.pages]
-    total = sum(len(text) for text in pages)
-    if total >= MIN_PDF_TEXT_LENGTH:
-        blocks: list[Block] = []
-        for index, text in enumerate(pages, start=1):
-            if not text:
-                continue
-            for block in blocks_from_text(text):
-                block.page_no = index
-                blocks.append(block)
-        return blocks
-
-    return _scanned_pdf_blocks(content)
-
-
-def _scanned_pdf_blocks(content: bytes) -> list[Block]:
-    import fitz
-
-    from services.ocr import extract_text_from_image
-
-    pdf = fitz.open(stream=content, filetype="pdf")
+    from pathlib import Path
+    from dataclasses import asdict
+    import json
+    reader=PdfReader(BytesIO(content))
+    if reader.is_encrypted: raise ValueError("暂不支持加密PDF")
+    if len(reader.pages)>MAX_TOTAL_PDF_PAGES: raise ValueError(f"PDF最多支持{MAX_TOTAL_PDF_PAGES}页，请拆分上传")
+    cache=Path(checkpoint_dir) if checkpoint_dir else None
+    if cache: cache.mkdir(parents=True,exist_ok=True)
+    result,ocr_count=[],0
+    raster=None
     try:
-        if pdf.page_count > MAX_PDF_PAGES:
-            raise ValueError(f"扫描 PDF 最多支持 {MAX_PDF_PAGES} 页")
-
-        blocks: list[Block] = []
-        for index, page in enumerate(pdf, start=1):
-            pixmap = page.get_pixmap(dpi=150, alpha=False)
-            text = extract_text_from_image(pixmap.tobytes("png"))
-            if text.strip():
-                blocks.append(Block(PARAGRAPH, text.strip(), page_no=index))
-        return blocks
+        for number,page in enumerate(reader.pages,start=1):
+            saved=cache/f"page-{number}.json" if cache else None
+            if saved and saved.is_file():
+                entry=json.loads(saved.read_text(encoding='utf-8'))
+            else:
+                try:
+                    text=page.extract_text() or ''
+                    is_blank=not text.strip() and page.get_contents() is None
+                    is_ocr=not text.strip() and not is_blank
+                    if is_ocr:
+                        if ocr_count>=MAX_PDF_PAGES: raise ValueError(f"需OCR的页面超过{MAX_PDF_PAGES}页，请拆分上传")
+                        if raster is None:
+                            import fitz
+                            raster=fitz.open(stream=content,filetype='pdf')
+                        from services.ocr import extract_text_from_image
+                        text=extract_text_from_image(raster[number-1].get_pixmap(dpi=150,alpha=False).tobytes('png'))
+                    blocks=blocks_from_text(text)
+                    for block in blocks: block.page_no=number
+                    if not is_blank and not any(block.text.strip() for block in blocks):
+                        raise ValueError("没有提取到文本；请检查是否空白页或图片清晰度")
+                    entry={'ocr':is_ocr,'blocks':[asdict(block) for block in blocks]}
+                    if saved:
+                        temporary=saved.with_suffix('.tmp');temporary.write_text(json.dumps(entry,ensure_ascii=False),encoding='utf-8');temporary.replace(saved)
+                except Exception as error:
+                    raise ValueError(f"PDF第{number}页处理失败：{error}") from error
+            ocr_count+=int(entry['ocr'])
+            if ocr_count>MAX_PDF_PAGES: raise ValueError(f"需OCR的页面超过{MAX_PDF_PAGES}页，请拆分上传")
+            result.extend(Block(**block) for block in entry['blocks'])
+        return result
     finally:
-        pdf.close()
+        if raster is not None: raster.close()
+
+
+def _scanned_pdf_blocks(content):
+    return blocks_from_pdf(content)
 
 
 def blocks_from_turns(turns: list[dict], max_turn_chars: int = 1200) -> list[Block]:

@@ -10,7 +10,7 @@ async def eligible_pages(db, user_id, scope):
         return []
     states = {s.page_id: s for s in (await db.scalars(select(NoteIndexState).where(NoteIndexState.page_id.in_([p.id for p in pages])))).all()}
     # Never use an older index for a newer page revision.
-    return [p for p in pages if p.id in states and states[p.id].indexed_revision == p.revision]
+    return [p for p in pages if p.id in states and states[p.id].status == 'ready' and states[p.id].indexed_revision == p.revision]
 
 
 def as_result(chunk, title):
@@ -62,7 +62,11 @@ async def filter_live_sources(db, user_id, chunks, scope):
     """Revalidate cached/persisted references before sending any text to the model."""
     from models.knowledge import KnowledgeDocument, KnowledgeChunk
     pages = {p.id: p for p in await eligible_pages(db, user_id, scope)}
-    docs = {d.id for d in (await db.scalars(select(KnowledgeDocument).where(KnowledgeDocument.user_id == user_id))).all()}
+    from models.knowledge_task import KnowledgeTask
+    from sqlalchemy import func
+    latest = select(func.max(KnowledgeTask.id)).where(KnowledgeTask.document_id.is_not(None)).group_by(KnowledgeTask.document_id)
+    busy = select(KnowledgeTask.document_id).where(KnowledgeTask.id.in_(latest), KnowledgeTask.document_id.is_not(None), KnowledgeTask.status.in_(['queued','processing','failed','cancelled','needs_attention']))
+    docs = {d.id for d in (await db.scalars(select(KnowledgeDocument).where(KnowledgeDocument.user_id == user_id, KnowledgeDocument.id.not_in(busy)))).all()}
     include_files = scope is None or scope.type in {"all", "files"}
     result = []
     for item in chunks:

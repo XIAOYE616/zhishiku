@@ -1,4 +1,5 @@
 import asyncio
+import re
 
 import jieba
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -10,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from services.cache import get_rag_cache, set_rag_cache
 from services.reranker import rerank_chunks
 from services.note_search import note_candidates, scope_fingerprint, filter_live_sources
+from services.knowledge_revision import snapshot_revision
 
 
 RRF_K = 60  # RRF算法的平滑参数，K越小排名影响越大
@@ -18,7 +20,7 @@ RRF_K = 60  # RRF算法的平滑参数，K越小排名影响越大
 # 一个文档最多占几个最终名额:防止 5 条全部来自同一篇长文档
 MAX_CHUNKS_PER_DOCUMENT = 2
 # 缓存版本:切分/检索逻辑改了就要换版本,否则会读到旧结构的缓存
-SCOPE_VERSION = "rrf60-rerank-v3"
+SCOPE_VERSION = "rrf60-rerank-v6-kb-generation"
 
 STOP_WORDS = {   # 停用词集合：这些词对检索没有帮助
     "什么", "怎么", "如何", "为什么",
@@ -55,7 +57,10 @@ def merge_with_rrf(
     merged = {}
 
     def add_results(chunks: list[dict], source: str):
-        for rank, chunk in enumerate(chunks, start=1):
+        unique = {}
+        for chunk in chunks:
+            unique.setdefault((chunk.get('source_type','file'),chunk['chunk_id']),chunk)
+        for rank, chunk in enumerate(unique.values(), start=1):
             chunk_id = (chunk.get("source_type", "file"), chunk["chunk_id"])
 
             if chunk_id not in merged:
@@ -120,6 +125,15 @@ async def _keyword_results(
     return [chunk for chunks in lists for chunk in chunks]
 
 
+def query_identifiers(question):
+    return list(dict.fromkeys(re.findall(r'(?<![A-Za-z0-9])[A-Za-z][A-Za-z0-9_.:/-]*\d[A-Za-z0-9_.:/-]*(?![A-Za-z0-9])',question)))[:5]
+
+
+def identifier_matches(chunk, identifiers):
+    text=' '.join(str(chunk.get(key) or '') for key in ('content','filename','heading_path'))
+    return sum(bool(re.search(r'(?<![A-Za-z0-9])'+re.escape(value)+r'(?![A-Za-z0-9])',text,re.I)) for value in identifiers)
+
+
 def diversify(
     chunks: list[dict],
     limit: int,
@@ -164,17 +178,19 @@ async def hybrid_search(
     if limit <= 0 or not question.strip():
         return []
     include_files = scope is None or scope.type in {"files", "all"}
+    revision=await snapshot_revision(db,user_id)
     scope_key = None
     if scope is not None:
         fingerprint = await scope_fingerprint(db, user_id, scope)
         scope_key = f"{SCOPE_VERSION}:{scope.model_dump_json()}:{fingerprint}"
     # A small-limit request must not populate a truncated cache for a later,
     # larger-limit request using the same question and scope.
-    scope_key = f"{scope_key or SCOPE_VERSION}:limit={limit}"
+    scope_key = f"{scope_key or SCOPE_VERSION}:kb_revision={revision}:limit={limit}"
 
     trace = rag_metrics.start(
         "hybrid_search",
         user_id=user_id,
+        kb_revision=revision,
         question_hash=rag_metrics.question_hash(question),
     )
 
@@ -227,6 +243,14 @@ async def hybrid_search(
         keyword_chunks,
         limit=candidate_limit
     )
+    identifiers=query_identifiers(question)
+    if identifiers:
+        pinned={}
+        for chunk in keyword_chunks+vector_chunks:
+            if identifier_matches(chunk,identifiers):
+                pinned.setdefault((chunk.get('source_type','file'),chunk['chunk_id']),chunk)
+        ordered=list(pinned.values())+[c for c in candidate_chunks if (c.get('source_type','file'),c['chunk_id']) not in pinned]
+        candidate_chunks=ordered[:candidate_limit]
     trace.mark("rrf")
 
     # Rerank 是同步 GPU 推理，放到线程池避免阻塞 FastAPI 事件循环。
@@ -235,9 +259,11 @@ async def hybrid_search(
         rerank_chunks,
         question,
         candidate_chunks,
-        limit * 2
+        candidate_limit if identifiers else limit * 2
     )
     trace.mark("rerank")
+    if identifiers:
+        final_chunks.sort(key=lambda chunk:(identifier_matches(chunk,identifiers),chunk.get('rerank_score',0)),reverse=True)
 
     final_chunks = diversify(final_chunks, limit)
     final_chunks = await filter_live_sources(db, user_id, final_chunks, scope)

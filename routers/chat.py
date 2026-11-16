@@ -53,6 +53,7 @@ logger = logging.getLogger("uvicorn.error")
 
 from services.chat_service import (elapsed_ms, log_chat_timing, require_local_llm, get_knowledge_sources, encode_knowledge_sources, build_conversation_context, prepare_chat)
 from services.conversation_lock import guarded_chat
+from services.chat_service import memory_status_header
 
 @router.post("")
 @guarded_chat
@@ -76,7 +77,8 @@ async def chat(
     return {
         "message": "聊天成功", "conversation_id": conversation.id,
         "user_message_id": user_message.id, "assistant_message_id": assistant_message.id,
-        "answer": answer, "sources": knowledge_sources,
+        "answer": answer, "sources": knowledge_sources, "memory_status": memory_status_header(timings),
+        "intent":getattr(timings,'route','normal'),
     }
 
 #流式回复
@@ -89,11 +91,14 @@ async def chat_stream(
 ):
     conversation, llm_messages, knowledge_sources, timings, request_started_at = await prepare_chat(data, current_user, db)
     model = DEEP_MODEL if data.mode == "deep" else FLASH_MODEL
+    model_started_at=time.perf_counter()
     upstream = stream_llm(llm_messages, model, deep_mode=data.mode == "deep", doc_mode=data.doc_mode)
     try:
         # Fail before sending HTTP 200 if the model rejects the request or
         # disconnects before producing text. Existing plain-text clients work.
         first = await anext(upstream)
+        timings['model_first_token_ms']=elapsed_ms(model_started_at)
+        timings['first_token_ms']=elapsed_ms(request_started_at)
     except StopAsyncIteration as error:
         await upstream.aclose()
         raise HTTPException(502, "模型未返回正文，请稍后重试") from error
@@ -104,7 +109,6 @@ async def chat_stream(
     async def generate():
         answer_parts = []
         model = DEEP_MODEL if data.mode == "deep" else FLASH_MODEL
-        model_started_at = time.perf_counter()
 
         try:
             async def parts():
@@ -139,7 +143,15 @@ async def chat_stream(
         generate(),
         media_type="text/plain; charset=utf-8",
         headers={
-            "X-Knowledge-Sources": encode_knowledge_sources(knowledge_sources)
+            "X-Knowledge-Sources": encode_knowledge_sources(knowledge_sources),
+            "X-Memory-Status": memory_status_header(timings),
+            "X-Response-Route":getattr(timings,'route','normal'),
+            "X-Intent-Routing":"disabled",
+            "X-Web-Search-Policy":"single",
+            "X-Web-Search-Attempts":str(int(timings.get('web_attempts',0))),
+            "X-News-Summary":"not_needed",
+            "X-Tool-Cache-Hit":str(int(timings.get('web_cache_hit',0))),
+            "X-Fast-Reply":"0",
         }
     )
 
@@ -161,7 +173,8 @@ async def regenerate_chat(
             doc_mode=data.doc_mode,
             scope=data.scope,
             regenerate=True,
-            knowledge_mode=data.knowledge_mode
+            knowledge_mode=data.knowledge_mode,
+            memory_enhanced=data.memory_enhanced,
         ),
         current_user,
         db

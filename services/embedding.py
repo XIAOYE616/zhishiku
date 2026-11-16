@@ -79,9 +79,13 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
         return []
 
     model = get_embedding_model()
+    from services.embedding_tokens import token_count, TOKEN_LIMIT
+    if any(token_count(text) > TOKEN_LIMIT for text in texts):
+        raise ValueError('Embedding 输入超出窗口，请使用Token安全切分后重新建立索引')
     return [vector.tolist() for vector in model.embed(texts)]
 
 
 def embed_query(text: str) -> list[float]:
     """把用户的问题转换为一个 512 维查询向量。"""
-    return embed_texts([text])[0]
+    from services.embedding_tokens import fitting_prefix, TOKEN_LIMIT
+    return embed_texts([fitting_prefix(text, TOKEN_LIMIT)])[0]

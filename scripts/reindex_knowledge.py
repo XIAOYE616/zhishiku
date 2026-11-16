@@ -31,6 +31,7 @@ from models.knowledge_graph import (  # noqa: E402
     KnowledgeRelation,
 )
 from services.cache import invalidate_user_rag_cache  # noqa: E402
+from services.knowledge_revision import bump_revision,lock_owner
 from services.chunking import chunk_blocks  # noqa: E402
 from services.embedding import embed_texts  # noqa: E402
 from services.knowledge_processor import (  # noqa: E402
@@ -57,6 +58,7 @@ async def rebuild_document(
     }
     if dry_run or not chunks:
         return stats
+    await lock_owner(db,document.user_id)
 
     # 1. 清掉旧的向量、文本块、关系与实体出处
     await asyncio.to_thread(delete_document_vectors, document.id)
@@ -119,6 +121,7 @@ async def rebuild_document(
         stats["entities"] = entity_count
         stats["relations"] = relation_count
 
+    await bump_revision(db,document.user_id)
     await db.commit()
     await invalidate_user_rag_cache(document.user_id)
     return stats

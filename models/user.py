@@ -1,5 +1,5 @@
 from sqlalchemy.orm import mapped_column
-from sqlalchemy.sql.sqltypes import String,Integer
+from sqlalchemy.sql.sqltypes import String,Integer,BigInteger
 from sqlalchemy.orm import DeclarativeBase, Mapped
 
 class Base(DeclarativeBase):
@@ -7,6 +7,7 @@ class Base(DeclarativeBase):
 
 class User(Base):
     __tablename__ = "User"
+    rag_revision: Mapped[int] = mapped_column(BigInteger,nullable=False,default=0,server_default='0')
 
     userid: Mapped[int] = mapped_column(
         Integer,

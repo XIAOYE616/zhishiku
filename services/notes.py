@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from models.user import User
 from models.note import NotePage, NoteRevision, NoteIndexState
 from services.note_content import validate_body, body_text, empty_body
+from services.knowledge_revision import bump_revision
 
 
 async def owned_page(db, user_id, page_id, archived=False, locked=False):
@@ -56,6 +57,7 @@ async def page_payload(db, page):
 
 
 async def queue_index(db, page):
+    await bump_revision(db,page.user_id)
     state = await db.get(NoteIndexState, page.id)
     if not state:
         state = NoteIndexState(page_id=page.id, requested_revision=page.revision)
@@ -84,6 +86,7 @@ async def create_page(db, user_id, data):
 
 
 async def save_page(db, user_id, page_id, data):
+    await lock_workspace(db,user_id)
     page = await owned_page(db, user_id, page_id)
     body = validate_body(data.body_json)
     new_title = data.title.strip() or "无标题"
@@ -120,6 +123,7 @@ async def move_page(db, user_id, page_id, data):
         for index, item in enumerate(p for p in pages if p.parent_id == old_parent and p.id != page_id):
             item.sort_order = index
     page.updated_at = datetime.now()
+    await bump_revision(db,user_id)
     await db.commit()
     return page
 
@@ -146,6 +150,7 @@ async def archive_page(db, user_id, page_id, restore=False):
         for item in pages:
             if item.id in ids and not item.archived_at:
                 item.archived_at, item.archive_group = stamp, group
+        await bump_revision(db,user_id)
     await db.commit()
     return page
 

@@ -31,6 +31,7 @@ nvidia-nvjitlink-cu12==12.9.86
 paddleocr[doc-parser]==3.7.0
 python-docx
 python-dotenv==1.2.2
+tokenizers==0.22.2
 python-jose[cryptography]==3.5.0
 python-multipart==0.0.32
 funasr

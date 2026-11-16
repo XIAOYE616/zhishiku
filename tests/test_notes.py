@@ -178,6 +178,7 @@ class NotesIntegration(unittest.IsolatedAsyncioTestCase):
         page=await self.create()
         class Collection:
             def upsert(self,**kwargs): pass
+            def delete(self,**kwargs): pass
         async def slow_embed(*args,**kwargs):
             async with self.sessions() as db:
                 p=await db.get(NotePage,page["id"]);state=await db.get(NoteIndexState,page["id"])

@@ -37,6 +37,12 @@ from routers import phone
 from services import phone_link
 from services.note_migration import migrate_notes
 from services.note_index import reconciliation_loop
+from services.memory_migration import migrate_memory
+from services.memory_index import reconciliation_loop as memory_reconciliation_loop
+from services.upgrade_migration import migrate_upgrade
+from services.task_runtime import reconciliation_loop as document_reconciliation_loop
+from routers.document_jobs import router as document_jobs_router
+from routers.index_tasks import router as index_tasks_router
 
 app = FastAPI(title="智识库 API", redoc_url=None, swagger_ui_oauth2_redirect_url=None)
 from services.api_errors import install_error_handlers
@@ -54,7 +60,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Knowledge-Sources"],
+    expose_headers=["X-Knowledge-Sources", "X-Memory-Status"],
 )
 
 
@@ -65,6 +71,8 @@ async def create_tables() -> None:
         await conn.run_sync(_upgrade_pdf_conversion_task_schema)
         await conn.run_sync(_upgrade_knowledge_schema)
         await conn.run_sync(migrate_notes)
+        await conn.run_sync(migrate_memory)
+        await conn.run_sync(migrate_upgrade)
 
 
 def _upgrade_pdf_conversion_task_schema(connection) -> None:
@@ -162,6 +170,8 @@ async def startup_event() -> None:
 
     print("AI models are ready.")
     app.state.note_reconciler = asyncio.create_task(reconciliation_loop())
+    app.state.memory_reconciler = asyncio.create_task(memory_reconciliation_loop())
+    app.state.document_reconciler = asyncio.create_task(document_reconciliation_loop())
     try:
         await phone_link.link.start()
     except OSError as error:
@@ -179,9 +189,22 @@ async def stop_note_reconciler():
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task
+    task = getattr(app.state, 'memory_reconciler', None)
+    if task:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+    task = getattr(app.state, 'document_reconciler', None)
+    if task:
+        task.cancel()
+        with suppress(asyncio.CancelledError): await task
+    from services.cache import close_cache_client
+    await close_cache_client()
 
 
 app.include_router(user.router)
+app.include_router(document_jobs_router)
+app.include_router(index_tasks_router)
 app.include_router(chat.router)
 app.include_router(conversation.router)
 app.include_router(message.router)

@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 
 from models.chat import Message
+from services.model_budget import output_limit
 
 
 load_dotenv()
@@ -189,7 +190,7 @@ async def ask_llm(
             model=model,
             messages=_build_messages(messages, deep_mode, doc_mode=doc_mode),
             extra_body=_local_extra_body(deep_mode),
-            max_tokens=max_tokens,
+            max_tokens=output_limit(max_tokens),
             timeout=timeout or LOCAL_LLM_TIMEOUT_SECONDS,
         )
     except Exception as error:
@@ -246,7 +247,7 @@ async def stream_llm(
             messages=_build_messages(messages, deep_mode, doc_mode=doc_mode),
             stream=True,
             extra_body=_local_extra_body(deep_mode),
-            max_tokens=8192,
+            max_tokens=output_limit(8192),
             stream_options={'include_usage': True},
         )
 
@@ -281,6 +282,7 @@ async def summarize_conversation(
         f"[{'用户' if message.role == 'user' else '助手'}]\n{message.content}"
         for message in messages
     )
+    from services.context_compressor import SUMMARY_BUDGET
 
     try:
         response = await client.chat.completions.create(
@@ -306,7 +308,7 @@ async def summarize_conversation(
                 },
             ],
             extra_body=_local_extra_body(),
-            max_tokens=2048,
+            max_tokens=output_limit(max(128, min(2048, SUMMARY_BUDGET - 64))),
             timeout=45,
         )
     except Exception as error:

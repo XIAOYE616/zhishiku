@@ -1,0 +1,868 @@
+{
+  "dataset_type": "synthetic-controlled",
+  "description": "受控合成回归数据，不是用户真实业务准确率",
+  "sources": [
+    {
+      "id": 1,
+      "document_id": 1,
+      "content": "项目PX001已经确认的硬件预算为1037元。此数值只适用于PX001，不适用于其他项目。",
+      "title": "项目PX001预算记录"
+    },
+    {
+      "id": 2,
+      "document_id": 1,
+      "content": "项目PX002已经确认的硬件预算为1074元。此数值只适用于PX002，不适用于其他项目。",
+      "title": "项目PX002预算记录"
+    },
+    {
+      "id": 3,
+      "document_id": 1,
+      "content": "项目PX003已经确认的硬件预算为1111元。此数值只适用于PX003，不适用于其他项目。",
+      "title": "项目PX003预算记录"
+    },
+    {
+      "id": 4,
+      "document_id": 1,
+      "content": "项目PX004已经确认的硬件预算为1148元。此数值只适用于PX004，不适用于其他项目。",
+      "title": "项目PX004预算记录"
+    },
+    {
+      "id": 5,
+      "document_id": 1,
+      "content": "项目PX005已经确认的硬件预算为1185元。此数值只适用于PX005，不适用于其他项目。",
+      "title": "项目PX005预算记录"
+    },
+    {
+      "id": 6,
+      "document_id": 2,
+      "content": "项目PX006已经确认的硬件预算为1222元。此数值只适用于PX006，不适用于其他项目。",
+      "title": "项目PX006预算记录"
+    },
+    {
+      "id": 7,
+      "document_id": 2,
+      "content": "项目PX007已经确认的硬件预算为1259元。此数值只适用于PX007，不适用于其他项目。",
+      "title": "项目PX007预算记录"
+    },
+    {
+      "id": 8,
+      "document_id": 2,
+      "content": "项目PX008已经确认的硬件预算为1296元。此数值只适用于PX008，不适用于其他项目。",
+      "title": "项目PX008预算记录"
+    },
+    {
+      "id": 9,
+      "document_id": 2,
+      "content": "项目PX009已经确认的硬件预算为1333元。此数值只适用于PX009，不适用于其他项目。",
+      "title": "项目PX009预算记录"
+    },
+    {
+      "id": 10,
+      "document_id": 2,
+      "content": "项目PX010已经确认的硬件预算为1370元。此数值只适用于PX010，不适用于其他项目。",
+      "title": "项目PX010预算记录"
+    },
+    {
+      "id": 11,
+      "document_id": 3,
+      "content": "项目PX011已经确认的硬件预算为1407元。此数值只适用于PX011，不适用于其他项目。",
+      "title": "项目PX011预算记录"
+    },
+    {
+      "id": 12,
+      "document_id": 3,
+      "content": "项目PX012已经确认的硬件预算为1444元。此数值只适用于PX012，不适用于其他项目。",
+      "title": "项目PX012预算记录"
+    },
+    {
+      "id": 13,
+      "document_id": 3,
+      "content": "项目PX013已经确认的硬件预算为1481元。此数值只适用于PX013，不适用于其他项目。",
+      "title": "项目PX013预算记录"
+    },
+    {
+      "id": 14,
+      "document_id": 3,
+      "content": "项目PX014已经确认的硬件预算为1518元。此数值只适用于PX014，不适用于其他项目。",
+      "title": "项目PX014预算记录"
+    },
+    {
+      "id": 15,
+      "document_id": 3,
+      "content": "项目PX015已经确认的硬件预算为1555元。此数值只适用于PX015，不适用于其他项目。",
+      "title": "项目PX015预算记录"
+    },
+    {
+      "id": 16,
+      "document_id": 4,
+      "content": "项目PX016已经确认的硬件预算为1592元。此数值只适用于PX016，不适用于其他项目。",
+      "title": "项目PX016预算记录"
+    },
+    {
+      "id": 17,
+      "document_id": 4,
+      "content": "项目PX017已经确认的硬件预算为1629元。此数值只适用于PX017，不适用于其他项目。",
+      "title": "项目PX017预算记录"
+    },
+    {
+      "id": 18,
+      "document_id": 4,
+      "content": "项目PX018已经确认的硬件预算为1666元。此数值只适用于PX018，不适用于其他项目。",
+      "title": "项目PX018预算记录"
+    },
+    {
+      "id": 19,
+      "document_id": 4,
+      "content": "项目PX019已经确认的硬件预算为1703元。此数值只适用于PX019，不适用于其他项目。",
+      "title": "项目PX019预算记录"
+    },
+    {
+      "id": 20,
+      "document_id": 4,
+      "content": "项目PX020已经确认的硬件预算为1740元。此数值只适用于PX020，不适用于其他项目。",
+      "title": "项目PX020预算记录"
+    },
+    {
+      "id": 21,
+      "document_id": 5,
+      "content": "项目PX021已经确认的硬件预算为1777元。此数值只适用于PX021，不适用于其他项目。",
+      "title": "项目PX021预算记录"
+    },
+    {
+      "id": 22,
+      "document_id": 5,
+      "content": "项目PX022已经确认的硬件预算为1814元。此数值只适用于PX022，不适用于其他项目。",
+      "title": "项目PX022预算记录"
+    },
+    {
+      "id": 23,
+      "document_id": 5,
+      "content": "项目PX023已经确认的硬件预算为1851元。此数值只适用于PX023，不适用于其他项目。",
+      "title": "项目PX023预算记录"
+    },
+    {
+      "id": 24,
+      "document_id": 5,
+      "content": "项目PX024已经确认的硬件预算为1888元。此数值只适用于PX024，不适用于其他项目。",
+      "title": "项目PX024预算记录"
+    },
+    {
+      "id": 25,
+      "document_id": 5,
+      "content": "项目PX025已经确认的硬件预算为1925元。此数值只适用于PX025，不适用于其他项目。",
+      "title": "项目PX025预算记录"
+    },
+    {
+      "id": 26,
+      "document_id": 6,
+      "content": "项目PX026已经确认的硬件预算为1962元。此数值只适用于PX026，不适用于其他项目。",
+      "title": "项目PX026预算记录"
+    },
+    {
+      "id": 27,
+      "document_id": 6,
+      "content": "项目PX027已经确认的硬件预算为1999元。此数值只适用于PX027，不适用于其他项目。",
+      "title": "项目PX027预算记录"
+    },
+    {
+      "id": 28,
+      "document_id": 6,
+      "content": "项目PX028已经确认的硬件预算为2036元。此数值只适用于PX028，不适用于其他项目。",
+      "title": "项目PX028预算记录"
+    },
+    {
+      "id": 29,
+      "document_id": 6,
+      "content": "项目PX029已经确认的硬件预算为2073元。此数值只适用于PX029，不适用于其他项目。",
+      "title": "项目PX029预算记录"
+    },
+    {
+      "id": 30,
+      "document_id": 6,
+      "content": "项目PX030已经确认的硬件预算为2110元。此数值只适用于PX030，不适用于其他项目。",
+      "title": "项目PX030预算记录"
+    },
+    {
+      "id": 31,
+      "document_id": 7,
+      "content": "项目PX031已经确认的硬件预算为2147元。此数值只适用于PX031，不适用于其他项目。",
+      "title": "项目PX031预算记录"
+    },
+    {
+      "id": 32,
+      "document_id": 7,
+      "content": "项目PX032已经确认的硬件预算为2184元。此数值只适用于PX032，不适用于其他项目。",
+      "title": "项目PX032预算记录"
+    },
+    {
+      "id": 33,
+      "document_id": 7,
+      "content": "项目PX033已经确认的硬件预算为2221元。此数值只适用于PX033，不适用于其他项目。",
+      "title": "项目PX033预算记录"
+    },
+    {
+      "id": 34,
+      "document_id": 7,
+      "content": "项目PX034已经确认的硬件预算为2258元。此数值只适用于PX034，不适用于其他项目。",
+      "title": "项目PX034预算记录"
+    },
+    {
+      "id": 35,
+      "document_id": 7,
+      "content": "项目PX035已经确认的硬件预算为2295元。此数值只适用于PX035，不适用于其他项目。",
+      "title": "项目PX035预算记录"
+    },
+    {
+      "id": 36,
+      "document_id": 8,
+      "content": "项目PX036已经确认的硬件预算为2332元。此数值只适用于PX036，不适用于其他项目。",
+      "title": "项目PX036预算记录"
+    },
+    {
+      "id": 37,
+      "document_id": 8,
+      "content": "项目PX037已经确认的硬件预算为2369元。此数值只适用于PX037，不适用于其他项目。",
+      "title": "项目PX037预算记录"
+    },
+    {
+      "id": 38,
+      "document_id": 8,
+      "content": "项目PX038已经确认的硬件预算为2406元。此数值只适用于PX038，不适用于其他项目。",
+      "title": "项目PX038预算记录"
+    },
+    {
+      "id": 39,
+      "document_id": 8,
+      "content": "项目PX039已经确认的硬件预算为2443元。此数值只适用于PX039，不适用于其他项目。",
+      "title": "项目PX039预算记录"
+    },
+    {
+      "id": 40,
+      "document_id": 8,
+      "content": "项目PX040已经确认的硬件预算为2480元。此数值只适用于PX040，不适用于其他项目。",
+      "title": "项目PX040预算记录"
+    },
+    {
+      "id": 41,
+      "document_id": 9,
+      "content": "项目PX041已经确认的硬件预算为2517元。此数值只适用于PX041，不适用于其他项目。",
+      "title": "项目PX041预算记录"
+    },
+    {
+      "id": 42,
+      "document_id": 9,
+      "content": "项目PX042已经确认的硬件预算为2554元。此数值只适用于PX042，不适用于其他项目。",
+      "title": "项目PX042预算记录"
+    },
+    {
+      "id": 43,
+      "document_id": 9,
+      "content": "项目PX043已经确认的硬件预算为2591元。此数值只适用于PX043，不适用于其他项目。",
+      "title": "项目PX043预算记录"
+    },
+    {
+      "id": 44,
+      "document_id": 9,
+      "content": "项目PX044已经确认的硬件预算为2628元。此数值只适用于PX044，不适用于其他项目。",
+      "title": "项目PX044预算记录"
+    },
+    {
+      "id": 45,
+      "document_id": 9,
+      "content": "项目PX045已经确认的硬件预算为2665元。此数值只适用于PX045，不适用于其他项目。",
+      "title": "项目PX045预算记录"
+    },
+    {
+      "id": 46,
+      "document_id": 10,
+      "content": "项目PX046已经确认的硬件预算为2702元。此数值只适用于PX046，不适用于其他项目。",
+      "title": "项目PX046预算记录"
+    },
+    {
+      "id": 47,
+      "document_id": 10,
+      "content": "项目PX047已经确认的硬件预算为2739元。此数值只适用于PX047，不适用于其他项目。",
+      "title": "项目PX047预算记录"
+    },
+    {
+      "id": 48,
+      "document_id": 10,
+      "content": "项目PX048已经确认的硬件预算为2776元。此数值只适用于PX048，不适用于其他项目。",
+      "title": "项目PX048预算记录"
+    },
+    {
+      "id": 49,
+      "document_id": 10,
+      "content": "项目PX049已经确认的硬件预算为2813元。此数值只适用于PX049，不适用于其他项目。",
+      "title": "项目PX049预算记录"
+    },
+    {
+      "id": 50,
+      "document_id": 10,
+      "content": "项目PX050已经确认的硬件预算为2850元。此数值只适用于PX050，不适用于其他项目。",
+      "title": "项目PX050预算记录"
+    }
+  ],
+  "questions": [
+    {
+      "question": "项目PX001的硬件预算是多少？",
+      "expect": [
+        "1037元"
+      ],
+      "expected_chunk_ids": [
+        1
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX002的硬件预算是多少？",
+      "expect": [
+        "1074元"
+      ],
+      "expected_chunk_ids": [
+        2
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX003的硬件预算是多少？",
+      "expect": [
+        "1111元"
+      ],
+      "expected_chunk_ids": [
+        3
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX004的硬件预算是多少？",
+      "expect": [
+        "1148元"
+      ],
+      "expected_chunk_ids": [
+        4
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX005的硬件预算是多少？",
+      "expect": [
+        "1185元"
+      ],
+      "expected_chunk_ids": [
+        5
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX006的硬件预算是多少？",
+      "expect": [
+        "1222元"
+      ],
+      "expected_chunk_ids": [
+        6
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX007的硬件预算是多少？",
+      "expect": [
+        "1259元"
+      ],
+      "expected_chunk_ids": [
+        7
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX008的硬件预算是多少？",
+      "expect": [
+        "1296元"
+      ],
+      "expected_chunk_ids": [
+        8
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX009的硬件预算是多少？",
+      "expect": [
+        "1333元"
+      ],
+      "expected_chunk_ids": [
+        9
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX010的硬件预算是多少？",
+      "expect": [
+        "1370元"
+      ],
+      "expected_chunk_ids": [
+        10
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX011的硬件预算是多少？",
+      "expect": [
+        "1407元"
+      ],
+      "expected_chunk_ids": [
+        11
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX012的硬件预算是多少？",
+      "expect": [
+        "1444元"
+      ],
+      "expected_chunk_ids": [
+        12
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX013的硬件预算是多少？",
+      "expect": [
+        "1481元"
+      ],
+      "expected_chunk_ids": [
+        13
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX014的硬件预算是多少？",
+      "expect": [
+        "1518元"
+      ],
+      "expected_chunk_ids": [
+        14
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX015的硬件预算是多少？",
+      "expect": [
+        "1555元"
+      ],
+      "expected_chunk_ids": [
+        15
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX016的硬件预算是多少？",
+      "expect": [
+        "1592元"
+      ],
+      "expected_chunk_ids": [
+        16
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX017的硬件预算是多少？",
+      "expect": [
+        "1629元"
+      ],
+      "expected_chunk_ids": [
+        17
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX018的硬件预算是多少？",
+      "expect": [
+        "1666元"
+      ],
+      "expected_chunk_ids": [
+        18
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX019的硬件预算是多少？",
+      "expect": [
+        "1703元"
+      ],
+      "expected_chunk_ids": [
+        19
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX020的硬件预算是多少？",
+      "expect": [
+        "1740元"
+      ],
+      "expected_chunk_ids": [
+        20
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX021的硬件预算是多少？",
+      "expect": [
+        "1777元"
+      ],
+      "expected_chunk_ids": [
+        21
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX022的硬件预算是多少？",
+      "expect": [
+        "1814元"
+      ],
+      "expected_chunk_ids": [
+        22
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX023的硬件预算是多少？",
+      "expect": [
+        "1851元"
+      ],
+      "expected_chunk_ids": [
+        23
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX024的硬件预算是多少？",
+      "expect": [
+        "1888元"
+      ],
+      "expected_chunk_ids": [
+        24
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX025的硬件预算是多少？",
+      "expect": [
+        "1925元"
+      ],
+      "expected_chunk_ids": [
+        25
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX026的硬件预算是多少？",
+      "expect": [
+        "1962元"
+      ],
+      "expected_chunk_ids": [
+        26
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX027的硬件预算是多少？",
+      "expect": [
+        "1999元"
+      ],
+      "expected_chunk_ids": [
+        27
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX028的硬件预算是多少？",
+      "expect": [
+        "2036元"
+      ],
+      "expected_chunk_ids": [
+        28
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX029的硬件预算是多少？",
+      "expect": [
+        "2073元"
+      ],
+      "expected_chunk_ids": [
+        29
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX030的硬件预算是多少？",
+      "expect": [
+        "2110元"
+      ],
+      "expected_chunk_ids": [
+        30
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX031的硬件预算是多少？",
+      "expect": [
+        "2147元"
+      ],
+      "expected_chunk_ids": [
+        31
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX032的硬件预算是多少？",
+      "expect": [
+        "2184元"
+      ],
+      "expected_chunk_ids": [
+        32
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX033的硬件预算是多少？",
+      "expect": [
+        "2221元"
+      ],
+      "expected_chunk_ids": [
+        33
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX034的硬件预算是多少？",
+      "expect": [
+        "2258元"
+      ],
+      "expected_chunk_ids": [
+        34
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX035的硬件预算是多少？",
+      "expect": [
+        "2295元"
+      ],
+      "expected_chunk_ids": [
+        35
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX036的硬件预算是多少？",
+      "expect": [
+        "2332元"
+      ],
+      "expected_chunk_ids": [
+        36
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX037的硬件预算是多少？",
+      "expect": [
+        "2369元"
+      ],
+      "expected_chunk_ids": [
+        37
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX038的硬件预算是多少？",
+      "expect": [
+        "2406元"
+      ],
+      "expected_chunk_ids": [
+        38
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX039的硬件预算是多少？",
+      "expect": [
+        "2443元"
+      ],
+      "expected_chunk_ids": [
+        39
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX040的硬件预算是多少？",
+      "expect": [
+        "2480元"
+      ],
+      "expected_chunk_ids": [
+        40
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX041的硬件预算是多少？",
+      "expect": [
+        "2517元"
+      ],
+      "expected_chunk_ids": [
+        41
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX042的硬件预算是多少？",
+      "expect": [
+        "2554元"
+      ],
+      "expected_chunk_ids": [
+        42
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX043的硬件预算是多少？",
+      "expect": [
+        "2591元"
+      ],
+      "expected_chunk_ids": [
+        43
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX044的硬件预算是多少？",
+      "expect": [
+        "2628元"
+      ],
+      "expected_chunk_ids": [
+        44
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX045的硬件预算是多少？",
+      "expect": [
+        "2665元"
+      ],
+      "expected_chunk_ids": [
+        45
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX046的硬件预算是多少？",
+      "expect": [
+        "2702元"
+      ],
+      "expected_chunk_ids": [
+        46
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX047的硬件预算是多少？",
+      "expect": [
+        "2739元"
+      ],
+      "expected_chunk_ids": [
+        47
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX048的硬件预算是多少？",
+      "expect": [
+        "2776元"
+      ],
+      "expected_chunk_ids": [
+        48
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX049的硬件预算是多少？",
+      "expect": [
+        "2813元"
+      ],
+      "expected_chunk_ids": [
+        49
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX050的硬件预算是多少？",
+      "expect": [
+        "2850元"
+      ],
+      "expected_chunk_ids": [
+        50
+      ],
+      "unanswerable": false
+    },
+    {
+      "question": "项目PX951的软件许可费是多少？",
+      "expect": [],
+      "expected_chunk_ids": [],
+      "unanswerable": true
+    },
+    {
+      "question": "项目PX952的软件许可费是多少？",
+      "expect": [],
+      "expected_chunk_ids": [],
+      "unanswerable": true
+    },
+    {
+      "question": "项目PX953的软件许可费是多少？",
+      "expect": [],
+      "expected_chunk_ids": [],
+      "unanswerable": true
+    },
+    {
+      "question": "项目PX954的软件许可费是多少？",
+      "expect": [],
+      "expected_chunk_ids": [],
+      "unanswerable": true
+    },
+    {
+      "question": "项目PX955的软件许可费是多少？",
+      "expect": [],
+      "expected_chunk_ids": [],
+      "unanswerable": true
+    },
+    {
+      "question": "项目PX956的软件许可费是多少？",
+      "expect": [],
+      "expected_chunk_ids": [],
+      "unanswerable": true
+    },
+    {
+      "question": "项目PX957的软件许可费是多少？",
+      "expect": [],
+      "expected_chunk_ids": [],
+      "unanswerable": true
+    },
+    {
+      "question": "项目PX958的软件许可费是多少？",
+      "expect": [],
+      "expected_chunk_ids": [],
+      "unanswerable": true
+    },
+    {
+      "question": "项目PX959的软件许可费是多少？",
+      "expect": [],
+      "expected_chunk_ids": [],
+      "unanswerable": true
+    },
+    {
+      "question": "项目PX960的软件许可费是多少？",
+      "expect": [],
+      "expected_chunk_ids": [],
+      "unanswerable": true
+    }
+  ]
+}

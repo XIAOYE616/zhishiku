@@ -62,3 +62,8 @@ class KnowledgeTask(Base):
         onupdate=datetime.now,
         nullable=False
     )
+    lease_token: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default='0')
+    checkpoint_json: Mapped[str | None] = mapped_column(Text, nullable=True)

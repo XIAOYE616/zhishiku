@@ -103,8 +103,9 @@ body .composer-note { text-align:center; color:#c0bcb3; font-size:9px; margin-to
 .composer-tools-menu .tool-label { flex:1; font-size:12px; }
 .composer-tools-menu small { display:none; }
 .composer-tools-menu .tool:hover { background:#f5f4f0 !important; transform:none; }
-.composer-tools-menu .tool-state { width:13px; height:13px; border-radius:50%; border:1px solid #ddd; }
-.composer-tools-menu .tool-state svg { width:10px; height:10px; }
+.composer-tools-menu .tool-state { display:grid; place-items:center; flex:0 0 13px; width:13px; height:13px; border-radius:50%; border:1px solid #ddd; }
+.composer-tools-menu .tool-state svg { display:block; width:10px; height:10px; }
+.composer-tools-menu .tool[aria-pressed="true"] .tool-state { border-color:#29292e; background:#29292e; color:#fff; }
 .composer-tools-menu .tool[aria-pressed="true"] { background:#f1f0eb !important; }
 body .tools { width:min(380px,100vw); border-left:1px solid #e9e7e1; box-shadow:-12px 0 45px #00000008; }
 body.tools-open::after { background:#1f1b0e0a; backdrop-filter:none; }

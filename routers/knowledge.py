@@ -25,6 +25,7 @@ from starlette.concurrency import run_in_threadpool
 
 from services.vector_store import add_chunks, delete_document_vectors
 from services.cache import invalidate_user_rag_cache
+from services.knowledge_revision import bump_revision
 from fastapi.responses import FileResponse
 from fastapi import Query
 from crud.knowledge_search import search_chunks_by_keyword
@@ -46,6 +47,7 @@ from services.pdf_to_word import (
 from worker.tasks import process_knowledge_task, process_pdf_to_word_task_job
 import hashlib
 import asyncio
+import os
 import logging
 from services.upload_validation import read_upload, upload_basename
 
@@ -67,17 +69,20 @@ async def clear_document_projection(db, document_id):
 
 
 async def enqueue_document(db, task):
+    from datetime import datetime
+    task.dispatched_at = datetime.now()
+    await db.commit()
     try:
         await asyncio.to_thread(process_knowledge_task.apply_async, args=[task.id], retry=False)
         return True
     except Exception:
         logger.exception("知识库队列投递失败 task=%s", task.id)
         await db.execute(update(KnowledgeTask).where(KnowledgeTask.id == task.id, KnowledgeTask.status == "queued").values(
-            status="failed", stage="queued", progress=0,
+            status="queued", stage="queued", progress=0,
             error_message="后台队列暂不可用，文件已保留；恢复服务后请点击重试或重新上传同一文件"))
         await db.commit()
         await db.refresh(task)
-        return False
+        return True  # Persisted intent is replayed when the broker recovers.
 
 router = APIRouter(
     prefix="/api/knowledge",
@@ -99,7 +104,7 @@ SUPPORTED_FILE_TYPES = {
     "flac",
     "ogg",
 }
-MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+MAX_UPLOAD_SIZE = int(os.getenv('KNOWLEDGE_MAX_UPLOAD_MB', '50')) * 1024 * 1024
 AUDIO_MAX_UPLOAD_SIZE = 100 * 1024 * 1024
 PDF_TO_WORD_RETENTION = timedelta(hours=24)
 
@@ -316,7 +321,7 @@ async def upload_document(
     max_upload_size = AUDIO_MAX_UPLOAD_SIZE if file_type in {
         "wav", "mp3", "m4a", "flac", "ogg"
     } else MAX_UPLOAD_SIZE
-    content = await read_upload(file, max_upload_size, detail="音频文件不能超过 100MB" if max_upload_size == AUDIO_MAX_UPLOAD_SIZE else "文件不能超过 10MB")
+    content = await read_upload(file, max_upload_size, detail="音频文件不能超过 100MB" if max_upload_size == AUDIO_MAX_UPLOAD_SIZE else f"文件不能超过 {MAX_UPLOAD_SIZE//1024//1024}MB")
 
     content_hash = hashlib.sha256(content).hexdigest()
     # Cross-process serialization: concurrent uploads by one owner must not
@@ -576,6 +581,8 @@ async def delete_document(
         raise HTTPException(409, "该文件正在处理中，请完成后再删除")
 
     # Relations and tasks reference the document's chunks/document.
+    from models.document_job import DocumentJob
+    await db.execute(delete(DocumentJob).where(DocumentJob.document_id==document.id))
     await clear_document_projection(db, document.id)
     await db.execute(delete(DocumentTag).where(DocumentTag.document_id == document.id))
     await db.execute(
@@ -585,6 +592,7 @@ async def delete_document(
     )
     file_path = Path(document.file_path)
     await db.delete(document)
+    await bump_revision(db,current_user.userid)
     await db.commit()
 
     await invalidate_user_rag_cache(current_user.userid)
