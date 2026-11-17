@@ -1,7 +1,7 @@
 # Downloads Google's official platform-tools (adb) next to the project.
 # No administrator rights are required for a per-user download.
 param(
-    [string]$Destination = 'D:\AI\platform-tools',
+    [string]$Destination = (Join-Path $env:LOCALAPPDATA 'Android\platform-tools'),
     [switch]$Force
 )
 $ErrorActionPreference = 'Stop'

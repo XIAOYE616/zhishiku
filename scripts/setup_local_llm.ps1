@@ -3,7 +3,14 @@ $ErrorActionPreference = "Stop"
 # 首次部署本地 Ollama 模型。脚本可重复执行：已安装的模型不会再次下载。
 $projectDir = Split-Path -Parent $PSScriptRoot
 $envFile = Join-Path $projectDir ".env"
-$modelDir = "D:\OllamaModels"
+# 模型目录：优先取环境变量，其次沿用旧版本默认位置，最后落到用户目录。
+$modelDir = if ($env:OLLAMA_MODELS) {
+    $env:OLLAMA_MODELS
+} elseif (Test-Path 'D:\OllamaModels') {
+    'D:\OllamaModels'
+} else {
+    Join-Path $env:USERPROFILE 'OllamaModels'
+}
 
 function Get-ProjectSetting([string]$Name, [string]$Fallback) {
     if (-not (Test-Path $envFile)) { return $Fallback }

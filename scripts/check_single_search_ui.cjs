@@ -1,5 +1,7 @@
 // Replay the verified public news answer; no extra search, model call or database writes.
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'D:/AI/直播切片agent/frontend/node_modules/playwright-core');
+const modulePath=process.env.PLAYWRIGHT_MODULE;
+if(!modulePath)throw new Error('请先设置 PLAYWRIGHT_MODULE，指向 playwright-core 所在目录');
+const {chromium}=require(modulePath);
 const fs=require('node:fs'),assert=require('node:assert/strict');
 (async()=>{
  const report=JSON.parse(fs.readFileSync('logs/single-search-live-verification.json','utf8'));
